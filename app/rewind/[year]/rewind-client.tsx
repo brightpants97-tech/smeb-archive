@@ -430,14 +430,51 @@ const RANK_INFO = [
 ];
 
 
+function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, nextLabel }: {
+  video: Video;
+  onClose: () => void;
+  onStep: (direction: -1 | 1) => void;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  nextLabel?: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => { dialogRef.current?.showModal(); }, []);
+
+  return (
+    <dialog ref={dialogRef} className="calendar-details" aria-label={video.title} onClose={onClose}
+      onKeyDown={event => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          if (event.key === 'ArrowLeft' && hasPrevious) onStep(-1);
+          if (event.key === 'ArrowRight' && hasNext) onStep(1);
+        }
+      }}
+      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      <div>
+        <div className="calendar-preview">
+          {video.thumbnail && <img src={video.largeThumbnail || video.thumbnail} alt={`${video.title} 썸네일`} />}
+          <button type="button" className="preview-prev" aria-label="이전 영상" disabled={!hasPrevious} onClick={() => onStep(-1)}>‹</button>
+          <button type="button" className={nextLabel ? 'preview-next preview-next-month' : 'preview-next'}
+            aria-label={nextLabel ?? '다음 영상'} disabled={!hasNext} onClick={() => onStep(1)}>
+            {nextLabel ? `${nextLabel} ›` : '›'}
+          </button>
+        </div>
+        <div className="calendar-details-body">
+          <h3>{video.title}</h3>
+          <time dateTime={video.publishedAt}>업로드일 · {new Date(video.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+          <div className="calendar-details-actions">
+            <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer">영상으로 보기</a>
+            <button type="button" onClick={() => dialogRef.current?.close()}>닫기</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: MonthData[]; year: number; defaultMonth?: number | null }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const detailsRef = useRef<HTMLDialogElement>(null);
-
-  function openDetails(index: number) {
-    setSelectedIndex(index);
-    detailsRef.current?.showModal();
-  }
 
   const firstMonth = monthlyData.find(m => m.topVideos.length > 0)?.month ?? null;
   const initialMonth = (defaultMonth != null && monthlyData.some(m => m.month === defaultMonth && m.topVideos.length > 0))
@@ -488,22 +525,6 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
         <style>{`
           .calendar-card-trigger { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
           .calendar-card-trigger:focus-visible { outline: 3px solid #EB701A; outline-offset: -3px; }
-          .calendar-details { position: fixed; inset: 0; margin: auto; padding: 0; width: min(720px, calc(100% - 2rem)); max-height: 90dvh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--rw-border2); border-radius: 16px; background: var(--rw-bg); color: var(--rw-text); box-shadow: 0 16px 64px #0007; }
-          .calendar-details::backdrop { background: rgba(0,0,0,0.76); }
-          .calendar-details img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #090909; }
-          .calendar-preview { position: relative; min-height: 60px; }
-          .calendar-preview button { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-content: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #101010db; color: white; font: 32px/1 system-ui, sans-serif; cursor: pointer; }
-          .calendar-preview button:disabled { opacity: .35; cursor: default; }
-          .preview-prev { left: 8px; }
-          .preview-next { right: 8px; }
-          .calendar-preview .preview-next-month { width: auto; padding: 0 14px; border-radius: 22px; font-family: inherit; font-size: 0.9rem; font-weight: 700; }
-          .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
-          .calendar-details h3 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
-          .calendar-details time { display: block; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
-          .calendar-details-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-          .calendar-details-actions a, .calendar-details-actions button { display: inline-flex; align-items: center; padding: 10px 16px; min-height: 44px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
-          .calendar-details-actions a { background: #EB701A; color: #17100b; text-decoration: none; }
-          .calendar-details-actions button { background: var(--rw-bg4); color: var(--rw-text); border: 1px solid var(--rw-border2); }
           .tl-card { transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1); cursor: pointer; position: relative; }
           .tl-card:hover { transform: scale(1.05) !important; z-index: 30 !important; box-shadow: 0 10px 28px rgba(0,0,0,0.55) !important; }
           /* 10) 클릭 시 살짝 눌리는 느낌으로 클릭 반응성 표시 */
@@ -702,7 +723,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                               // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
                               animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                             }}>
-                              <button type="button" className="calendar-card-trigger" aria-label={`${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openDetails(i)} />
+                              <button type="button" className="calendar-card-trigger" aria-label={`${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => setSelectedIndex(i)} />
                               <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
                                 <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                                 {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
@@ -774,7 +795,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                     const dColor = dateColorOf(v);
                     const d = new Date(v.publishedAt);
                     return (
-                      <button type="button" key={v.id} onClick={() => openDetails(i)} aria-haspopup="dialog" aria-label={`${v.title} 영상 정보`} style={{
+                      <button type="button" key={v.id} onClick={() => setSelectedIndex(i)} aria-haspopup="dialog" aria-label={`${v.title} 영상 정보`} style={{
                         border: 0, font: 'inherit', textAlign: 'left',
                         display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 10px', borderRadius: '8px',
                         cursor: 'pointer', borderLeft: `3px solid ${t.dot}`, background: 'rgba(255,255,255,0.02)',
@@ -795,38 +816,10 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
           </div>
         )}
 
-        <dialog ref={detailsRef} className="calendar-details" aria-labelledby="calendar-video-title"
-          onClose={() => setSelectedIndex(null)}
-          onKeyDown={event => {
-            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-              event.preventDefault();
-              stepVideo(event.key === 'ArrowLeft' ? -1 : 1);
-            }
-          }}
-          onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-          {selectedVideo && (
-            <div>
-              <div className="calendar-preview">
-                {selectedVideo.thumbnail && (
-                  <img src={selectedVideo.largeThumbnail || selectedVideo.thumbnail} alt={`${selectedVideo.title} 썸네일`} />
-                )}
-                <button type="button" className="preview-prev" aria-label="이전 영상" disabled={selectedIndex === 0} onClick={() => stepVideo(-1)}>‹</button>
-                <button type="button" className={nextMonthLabel ? 'preview-next preview-next-month' : 'preview-next'}
-                  aria-label={nextMonthLabel ?? '다음 영상'} disabled={lastVideo && nextMonth === undefined} onClick={() => stepVideo(1)}>
-                  {nextMonthLabel ? `${nextMonthLabel} ›` : '›'}
-                </button>
-              </div>
-              <div className="calendar-details-body">
-                <h3 id="calendar-video-title">{selectedVideo.title}</h3>
-                <time dateTime={selectedVideo.publishedAt}>업로드일 · {new Date(selectedVideo.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
-                <div className="calendar-details-actions">
-                  <a href={`https://www.youtube.com/watch?v=${selectedVideo.id}`} target="_blank" rel="noopener noreferrer">영상으로 보기</a>
-                  <button type="button" onClick={() => detailsRef.current?.close()}>닫기</button>
-                </div>
-              </div>
-            </div>
-          )}
-        </dialog>
+        {selectedVideo && (
+          <VideoDetails video={selectedVideo} onClose={() => setSelectedIndex(null)} onStep={stepVideo}
+            hasPrevious={selectedIndex !== 0} hasNext={!lastVideo || nextMonth !== undefined} nextLabel={nextMonthLabel} />
+        )}
       </div>
     </section>
   );
@@ -853,6 +846,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
     return Math.floor((now.getTime() - start.getTime()) / 86400000) + 1;
   })();
   const [statsRef, statsInView] = useInView(0.2);
+  const [rankIndex, setRankIndex] = useState<number | null>(null);
   const [top10Ref, top10InView] = useInView(0.05);
   const [endRef, endInView]     = useInView(0.2);
   const [openRef, openInView]   = useInView(0.3);
@@ -904,6 +898,22 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           --rw-btn-bg: rgba(18,18,16,0.08); --rw-btn-border: rgba(18,18,16,0.22); --rw-btn-color: #121210;
         }
         [data-rw="light"] section { border-color: rgba(18,18,16,0.14) !important; }
+        .calendar-details { position: fixed; inset: 0; margin: auto; padding: 0; width: min(720px, calc(100% - 2rem)); max-height: 90dvh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--rw-border2); border-radius: 16px; background: var(--rw-bg); color: var(--rw-text); box-shadow: 0 16px 64px #0007; }
+        .calendar-details::backdrop { background: rgba(0,0,0,0.76); }
+        .calendar-details img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #090909; }
+        .calendar-preview { position: relative; min-height: 60px; }
+        .calendar-preview button { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-content: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #101010db; color: white; font: 32px/1 system-ui, sans-serif; cursor: pointer; }
+        .calendar-preview button:disabled { opacity: .35; cursor: default; }
+        .preview-prev { left: 8px; }
+        .preview-next { right: 8px; }
+        .calendar-preview .preview-next-month { width: auto; padding: 0 14px; border-radius: 22px; font-family: inherit; font-size: 0.9rem; font-weight: 700; }
+        .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
+        .calendar-details h3 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
+        .calendar-details time { display: block; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
+        .calendar-details-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .calendar-details-actions a, .calendar-details-actions button { display: inline-flex; align-items: center; padding: 10px 16px; min-height: 44px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+        .calendar-details-actions a { background: #EB701A; color: #17100b; text-decoration: none; }
+        .calendar-details-actions button { background: var(--rw-bg4); color: var(--rw-text); border: 1px solid var(--rw-border2); }
         @keyframes rwFadeUp   { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
         @keyframes rwScale    { from { opacity:0; transform:scale(0.82); } to { opacity:1; transform:scale(1); } }
         @keyframes rwGlow     { 0%,100%{filter:drop-shadow(0 0 32px rgba(255,255,255,0.5)) drop-shadow(0 0 70px rgba(255,210,140,0.4));} 50%{filter:drop-shadow(0 0 60px rgba(255,255,255,0.9)) drop-shadow(0 0 120px rgba(255,210,140,0.65));} }
@@ -1172,12 +1182,12 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
                 const TOP3_GLOW = ['rgba(255,184,0,0.5)', 'rgba(192,192,192,0.45)', 'rgba(205,127,50,0.4)'];
                 const barPct = Math.max(4, Math.round((v.views / maxViews) * 100));
                 return (
-                  <div key={v.id}
-                    onClick={() => window.open(`https://youtube.com/watch?v=${v.id}`, '_blank')}
-                    style={{ cursor: 'pointer', animation: `rwFadeUp 0.4s ${i * 0.055}s both` }}
+                  <button type="button" key={v.id} aria-label={`${i + 1}위 ${v.title} 영상 정보`}
+                    aria-haspopup="dialog" onClick={() => setRankIndex(i)}
+                    style={{ padding: 0, border: 0, borderRadius: 'clamp(8px,1vw,12px)', background: 'transparent', textAlign: 'left', minWidth: 0, font: 'inherit', cursor: 'pointer', animation: `rwFadeUp 0.4s ${i * 0.055}s both` }}
                   >
-                    <div style={{
-                      borderRadius: 'clamp(8px,1vw,12px)', overflow: 'hidden',
+                    <span style={{
+                      display: 'block', borderRadius: 'clamp(8px,1vw,12px)', overflow: 'hidden',
                       width: '100%', aspectRatio: '16/9', position: 'relative', background: 'var(--rw-thumb)',
                       boxShadow: isTop3
                         ? `0 0 0 2px ${TOP3_BG[i]}, 0 4px 16px ${TOP3_GLOW[i]}`
@@ -1189,9 +1199,9 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
                     >
                       <img src={v.thumbnail} alt={v.title}
                         style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} />
-                      <div style={{ position:'absolute', inset:0, background:'linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.15) 62%, transparent 78%)' }} />
+                      <span style={{ position:'absolute', inset:0, background:'linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.15) 62%, transparent 78%)' }} />
                       {/* 순위 뱃지 — 모든 순위 동일한 원형 배지 스타일 */}
-                      <div style={{
+                      <span style={{
                         position:'absolute', top:'7px', left:'7px',
                         width: isTop3 ? '26px' : '22px', height: isTop3 ? '26px' : '22px',
                         borderRadius: '50%',
@@ -1203,23 +1213,23 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
                         letterSpacing:'-0.02em', lineHeight:1, flexShrink: 0,
                       }}>
                         {i+1}
-                      </div>
+                      </span>
                       {/* 조회수 + 제목 */}
-                      <div style={{ position:'absolute', bottom:0, left:0, right:0, padding:'8px 10px' }}>
-                        <p style={{
+                      <span style={{ position:'absolute', bottom:0, left:0, right:0, padding:'8px 10px' }}>
+                        <span style={{
                           fontSize:'0.74rem', fontWeight:600, color:'rgba(255,255,255,0.92)',
                           lineHeight:1.35, margin:'0 0 4px',
                           display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden',
-                        } as React.CSSProperties}>{v.title}</p>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        } as React.CSSProperties}>{v.title}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <span style={{ fontSize:'0.65rem', fontWeight:800, color:ORANGE, flexShrink: 0 }}>{fmt(v.views)}회</span>
-                          <div style={{ flex: 1, height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.18)', overflow: 'hidden', minWidth: '20px' }}>
-                            <div style={{ width: `${barPct}%`, height: '100%', background: ORANGE, borderRadius: '2px' }} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                          <span style={{ flex: 1, height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.18)', overflow: 'hidden', minWidth: '20px' }}>
+                            <span style={{ display: 'block', width: `${barPct}%`, height: '100%', background: ORANGE, borderRadius: '2px' }} />
+                          </span>
+                        </span>
+                      </span>
+                    </span>
+                  </button>
                 );
                 });
               })()}
@@ -1230,6 +1240,12 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           )}
         </div>
       </section>
+
+      {rankIndex !== null && top10[rankIndex] && (
+        <VideoDetails video={top10[rankIndex]} onClose={() => setRankIndex(null)}
+          hasPrevious={rankIndex > 0} hasNext={rankIndex < top10.length - 1}
+          onStep={direction => setRankIndex(index => index === null ? null : Math.max(0, Math.min(top10.length - 1, index + direction)))} />
+      )}
 
       {/* ───────────────── ⑦ 엔딩 카드 ───────────────── */}
       <section ref={endRef as React.RefObject<HTMLElement>} style={{
