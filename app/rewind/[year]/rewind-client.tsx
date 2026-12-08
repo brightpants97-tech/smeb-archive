@@ -89,7 +89,7 @@ function StatCard({ value, label, suffix = '', delay = 0, active, subText, tip }
   const noData = value === 0;
   return (
     <div style={{ textAlign: 'center', padding: '24px 16px', background: 'rgba(235,112,26,0.07)', border: '1px solid rgba(235,112,26,0.13)', borderRadius: '20px', flex: 1, minWidth: '140px', overflow: 'hidden' }}>
-      <div style={{ fontSize: 'clamp(1.6rem, 3.5vw, 2.6rem)', fontWeight: 900, letterSpacing: '-0.03em', color: ORANGE, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' as const, overflow: 'hidden', wordBreak: 'break-all' as const }}>
+      <div style={{ fontSize: 'clamp(1.6rem, 3.5vw, 2.6rem)', fontWeight: 800, letterSpacing: '-0.03em', color: ORANGE, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' as const, overflow: 'hidden', wordBreak: 'break-all' as const }}>
         {noData ? '-' : `${fmt(count)}${suffix}`}
       </div>
       {subText && (
@@ -209,7 +209,7 @@ function YearCompareChart({ validYears, currentYear }: { validYears: number[]; c
                       {(isPeak || isHov) && barH >= 28 && (
                         <div style={{
                           position: 'absolute', top: '6px', left: '50%', transform: 'translateX(-50%)',
-                          fontSize: '0.7rem', fontWeight: 900, whiteSpace: 'nowrap' as const,
+                          fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap' as const,
                           color: 'var(--rw-text)', background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)',
                           padding: '2px 7px', borderRadius: '4px',
                           border: isPeak ? '1px solid rgba(255,184,0,0.5)' : '1px solid rgba(255,255,255,0.15)',
@@ -232,7 +232,7 @@ function YearCompareChart({ validYears, currentYear }: { validYears: number[]; c
                       {isCur && <span style={{ fontSize: '0.55rem', color: ORANGE, fontWeight: 700 }}>●</span>}
                       {isPeak && !isCur && <span style={{ fontSize: '0.55rem', color: '#FFB800', fontWeight: 700 }}>👑</span>}
                       {(isPeak || isHov) && barH < 28 && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 800, display: 'block', marginTop: '2px', color: isPeak ? '#FFB800' : ORANGE }}>
+                        <span style={{ fontSize: '0.62rem', fontWeight: 600, display: 'block', marginTop: '2px', color: isPeak ? '#FFB800' : ORANGE }}>
                           {fmtShort(val)}회
                         </span>
                       )}
@@ -261,7 +261,7 @@ function ChartSection({ monthlyData, validYears, year }: { monthlyData: MonthDat
         <div style={{ marginBottom: '32px' }}>
           <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: ORANGE, marginBottom: '8px' }}>Views Analysis</p>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' as const, gap: '16px' }}>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
+            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
               {tab === 'monthly' ? <>월별 <em style={{ color: ORANGE, fontStyle: 'italic' }}>조회수</em> 비교</> : <>연도별 <em style={{ color: ORANGE, fontStyle: 'italic' }}>조회수</em> 비교</>}
             </h2>
             {/* 탭 */}
@@ -374,7 +374,7 @@ function MonthlyChart({ monthlyData }: { monthlyData: MonthData[] }) {
                     {(isPeak || isHov) && !isEmpty && barH >= 28 && (
                       <div style={{
                         position: 'absolute', top: '6px', left: '50%', transform: 'translateX(-50%)',
-                        fontSize: '0.7rem', fontWeight: 900, whiteSpace: 'nowrap' as const,
+                        fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap' as const,
                         color: 'var(--rw-text)',
                         background: 'rgba(0,0,0,0.55)',
                         backdropFilter: 'blur(4px)',
@@ -397,7 +397,7 @@ function MonthlyChart({ monthlyData }: { monthlyData: MonthData[] }) {
                     {/* 바가 너무 낮을 때 숫자를 라벨 아래에 표시 */}
                     {(isPeak || isHov) && !isEmpty && barH < 28 && (
                       <span style={{
-                        fontSize: '0.62rem', fontWeight: 800, display: 'block', marginTop: '2px',
+                        fontSize: '0.62rem', fontWeight: 600, display: 'block', marginTop: '2px',
                         color: isPeak ? '#FFB800' : ORANGE,
                       }}>
                         {fmtShort(val)}회
@@ -545,7 +545,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
         {/* 헤더 */}
         <div style={{ marginBottom: '20px' }}>
           <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: ORANGE, marginBottom: '8px' }}>Upload Calendar</p>
-          <h2 style={{ fontSize: 'clamp(1.6rem,3.5vw,2.6rem)', fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1, marginBottom: '6px' }}>
+          <h2 style={{ fontSize: 'clamp(1.6rem,3.5vw,2.6rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1, marginBottom: '6px' }}>
             {year}년 <em style={{ color: ORANGE, fontStyle: 'italic' }}>업로드 캘린더</em>
           </h2>
         </div>
@@ -654,7 +654,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                       padding: '4px 9px', borderRadius: '6px', border: 'none',
                       background: viewMode === mode ? ORANGE : 'transparent',
                       color: viewMode === mode ? '#1a1200' : 'var(--rw-text3)',
-                      fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
+                      fontSize: '0.7rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
                       display: 'inline-flex', alignItems: 'center', gap: '4px',
                     }}><span aria-hidden="true">{icon}</span>{label}</button>
                   ))}
@@ -695,7 +695,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                           padding: '3px 8px', borderRadius: '5px', border: 'none',
                           background: sortMode === mode ? ORANGE : 'transparent',
                           color: sortMode === mode ? '#1a1200' : 'var(--rw-text3)',
-                          fontSize: '0.66rem', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
+                          fontSize: '0.66rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
                         }}>{label}</button>
                       ))}
                     </div>
@@ -736,24 +736,24 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                                   style={{
                                     position: 'absolute', left: '6px', [dateBadgeTop ? 'top' : 'bottom']: '6px',
                                     background: '#151515', border: `1.5px solid ${dColor}`, color: dColor,
-                                    fontSize: '0.72rem', fontWeight: 900, padding: '2px 7px', borderRadius: '5px',
+                                    fontSize: '0.72rem', fontWeight: 600, padding: '2px 7px', borderRadius: '5px',
                                     boxShadow: '0 2px 6px rgba(0,0,0,0.5)', transition: 'transform 0.15s',
                                   } as React.CSSProperties}
                                 >{d.getMonth() + 1}/{d.getDate()} {WEEKDAY_KO[d.getDay()]}</span>
                                 {/* 업로드 순번 배지 */}
                                 <span style={{
                                   position: 'absolute', left: '6px', [dateBadgeTop ? 'bottom' : 'top']: '6px', background: 'rgba(0,0,0,0.6)',
-                                  border: '1px solid rgba(255,255,255,0.35)', color: '#fff', fontSize: '0.58rem', fontWeight: 800,
+                                  border: '1px solid rgba(255,255,255,0.35)', color: '#fff', fontSize: '0.58rem', fontWeight: 600,
                                   padding: '1px 5px', borderRadius: '4px',
                                 } as React.CSSProperties}>#{i + 1}</span>
                                 {ratio > 0.7 && (
                                   <span style={{ position: 'absolute', top: '6px', right: '6px', background: '#FFB800', color: '#1a1200', fontSize: '0.56rem', fontWeight: 900, padding: '1px 5px', borderRadius: '4px' }}>TOP</span>
                                 )}
-                                <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 900, color: t.dot }}>👁 {fmt(v.views)}</div>
+                                <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 600, color: t.dot }}>👁 {fmt(v.views)}</div>
                               </div>
                               <div style={{ padding: '9px 10px 10px' }}>
                                 {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
-                                <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--rw-text)', lineHeight: 1.3, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
+                                <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', lineHeight: 1.4, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
                                 {/* 8) 인기도 바 - 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */}
                                 <div style={{ marginTop: '8px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
                                   <div className="bar-fill" style={{ '--bar-w': `${barPct}%`, width: `${barPct}%`, height: '100%', background: t.dot, borderRadius: '2px' } as React.CSSProperties} />
@@ -801,12 +801,12 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                         cursor: 'pointer', borderLeft: `3px solid ${t.dot}`, background: 'rgba(255,255,255,0.02)',
                       }}>
                         <span style={{
-                          flexShrink: 0, fontSize: '0.66rem', fontWeight: 800, color: dColor,
+                          flexShrink: 0, fontSize: '0.66rem', fontWeight: 600, color: dColor,
                           background: `${dColor}1a`, border: `1px solid ${dColor}`, borderRadius: '100px',
                           padding: '2px 8px', textAlign: 'center' as const,
                         }}>{d.getMonth() + 1}/{d.getDate()}</span>
-                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', color: 'var(--rw-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</span>
-                        <span title={`${v.views.toLocaleString('ko-KR')}회`} style={{ fontSize: '0.76rem', fontWeight: 800, color: t.dot, flexShrink: 0 }}>👁 {fmt(v.views)}</span>
+                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</span>
+                        <span title={`${v.views.toLocaleString('ko-KR')}회`} style={{ fontSize: '0.76rem', fontWeight: 600, color: t.dot, flexShrink: 0 }}>👁 {fmt(v.views)}</span>
                       </button>
                     );
                   })}
@@ -880,9 +880,10 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
   };
 
   return (
-    <div data-rw={lightMode ? 'light' : 'dark'} style={{ background: 'var(--rw-bg)', color: 'var(--rw-text)', minHeight: '100vh', fontFamily: "'Pretendard', system-ui, -apple-system, sans-serif", overflowX: 'hidden', transition: 'background 0.3s, color 0.3s' }}>
+    <div data-rw={lightMode ? 'light' : 'dark'} style={{ background: 'var(--rw-bg)', color: 'var(--rw-text)', minHeight: '100vh', overflowX: 'hidden', transition: 'background 0.3s, color 0.3s' }}>
       <style>{`
-        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
+        [data-rw] { font-family: 'Paperlogy', system-ui, sans-serif; font-weight: 400; }
+        [data-rw] :where(button, input, select, textarea, dialog, svg text) { font-family: inherit; }
         [data-rw="dark"] {
           --rw-bg: #0b0b0b; --rw-bg2: #111; --rw-bg3: rgba(255,255,255,0.03); --rw-bg4: rgba(255,255,255,0.06);
           --rw-border: rgba(255,255,255,0.08); --rw-border2: rgba(255,255,255,0.14);
@@ -902,14 +903,14 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         .calendar-details::backdrop { background: rgba(0,0,0,0.76); }
         .calendar-details img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #090909; }
         .calendar-preview { position: relative; min-height: 60px; }
-        .calendar-preview button { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-content: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #101010db; color: white; font: 32px/1 system-ui, sans-serif; cursor: pointer; }
+        .calendar-preview button { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-content: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #101010db; color: white; font-size: 32px; font-weight: 500; line-height: 1; cursor: pointer; }
         .calendar-preview button:disabled { opacity: .35; cursor: default; }
         .preview-prev { left: 8px; }
         .preview-next { right: 8px; }
         .calendar-preview .preview-next-month { width: auto; padding: 0 14px; border-radius: 22px; font-family: inherit; font-size: 0.9rem; font-weight: 700; }
         .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
-        .calendar-details h3 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
-        .calendar-details time { display: block; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
+        .calendar-details h3 { margin: 0; font-weight: 700; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
+        .calendar-details time { display: block; font-weight: 500; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
         .calendar-details-actions { display: flex; flex-wrap: wrap; gap: 10px; }
         .calendar-details-actions a, .calendar-details-actions button { display: inline-flex; align-items: center; padding: 10px 16px; min-height: 44px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
         .calendar-details-actions a { background: #EB701A; color: #17100b; text-decoration: none; }
@@ -941,11 +942,10 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
               onMouseLeave={e => (e.currentTarget as HTMLElement).style.opacity='0.9'}
               aria-label="스맵 아카이브 홈"
             >
-              <svg width="90" height="24" viewBox="0 0 340 90" xmlns="http://www.w3.org/2000/svg">
-                <text x="0" y="76" fontFamily="'Arial Black','Helvetica Neue',Arial,sans-serif" fontWeight="900" fontSize="84" letterSpacing="-3" fill="#ffffff">SME</text>
-                <text x="192" y="76" fontFamily="'Arial Black','Helvetica Neue',Arial,sans-serif" fontWeight="900" fontSize="84" fill="#EB701A">B</text>
+              <svg width="90" height="24" viewBox="0 0 340 98" xmlns="http://www.w3.org/2000/svg">
+                <text x="0" y="76" fontWeight="900" fontSize="84" letterSpacing="-3" textLength="248" lengthAdjust="spacingAndGlyphs" fill="#ffffff">SME<tspan fill="#EB701A">B</tspan></text>
                 <rect x="0" y="80" width="248" height="2.5" fill="#ffffff" rx="1.5"/>
-                <text x="2" y="93" fontFamily="'Helvetica Neue',Arial,sans-serif" fontWeight="400" fontSize="11" letterSpacing="4" fill="rgba(255,255,255,0.5)">ARCHIVE</text>
+                <text x="2" y="93" fontWeight="500" fontSize="11" letterSpacing="4" fill="rgba(255,255,255,0.5)">ARCHIVE</text>
               </svg>
             </a>
             {/* 홈으로 버튼 — 클릭 가능함을 명시 */}
@@ -1078,7 +1078,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
           <div style={{ marginBottom: '48px', animation: statsInView ? 'rwFadeUp 0.6s both' : 'none' }}>
             <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: ORANGE, marginBottom: '8px' }}>Year in Numbers</p>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
+            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
               숫자로 보는 <em style={{ color: ORANGE, fontStyle: 'italic' }}>{year}</em>
             </h2>
           </div>
@@ -1088,7 +1088,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(255,0,0,0.12)', border: '1px solid rgba(255,0,0,0.22)', borderRadius: '100px', padding: '3px 10px' }}>
                 <span style={{ fontSize: '0.6rem' }}>▶</span>
-                <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#ff6b6b', letterSpacing: '0.06em' }}>YOUTUBE</span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#ff6b6b', letterSpacing: '0.06em' }}>YOUTUBE</span>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' as const }}>
@@ -1105,7 +1105,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
               <div>
                 <div style={{ fontSize: '0.65rem', color: 'var(--rw-text3)', letterSpacing: '0.1em', textTransform: 'uppercase' as const, marginBottom: '4px' }}>가장 바빴던 달</div>
-                <div style={{ fontSize: '2rem', fontWeight: 900, color: ORANGE }}>{MONTH_KO[stats.peakMonth.month - 1]}</div>
+                <div style={{ fontSize: '2rem', fontWeight: 800, color: ORANGE }}>{MONTH_KO[stats.peakMonth.month - 1]}</div>
               </div>
               <InfoTip text="유튜브 업로드와 SOOP 방송을 합쳐 가장 많았던 달이에요" />
             </div>
@@ -1115,14 +1115,14 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
               return (
                 <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '7px', flex: 1, minWidth: '140px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#ff6b6b', width: '38px', flexShrink: 0 }}>YT</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#ff6b6b', width: '38px', flexShrink: 0 }}>YT</span>
                     <div style={{ flex: 1, height: '8px', borderRadius: '5px', background: 'var(--rw-bg4)', overflow: 'hidden' }}>
                       <div style={{ width: `${(yt / maxV) * 100}%`, height: '100%', background: '#ff6b6b', borderRadius: '5px', transition: 'width 0.6s ease' }} />
                     </div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--rw-text3)', width: '38px', textAlign: 'right' as const, flexShrink: 0 }}>{yt}개</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#60a8ff', width: '38px', flexShrink: 0 }}>SOOP</span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#60a8ff', width: '38px', flexShrink: 0 }}>SOOP</span>
                     <div style={{ flex: 1, height: '8px', borderRadius: '5px', background: 'var(--rw-bg4)', overflow: 'hidden' }}>
                       <div style={{ width: `${(soop / maxV) * 100}%`, height: '100%', background: '#60a8ff', borderRadius: '5px', transition: 'width 0.6s ease' }} />
                     </div>
@@ -1166,7 +1166,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
           <div style={{ marginBottom: '40px', animation: top10InView ? 'rwFadeUp 0.6s both' : 'none' }}>
             <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: ORANGE, marginBottom: '8px' }}>Annual TOP 10</p>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
+            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
               {year}년 <em style={{ color: ORANGE, fontStyle: 'italic' }}>TOP 10</em>
             </h2>
             <p style={{ color: 'var(--rw-text3)', fontSize: '0.88rem', marginTop: '10px' }}>연간 기준 최다 조회수 영상</p>
@@ -1207,7 +1207,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
                         borderRadius: '50%',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         fontSize: isTop3 ? '0.72rem' : '0.64rem',
-                        fontWeight: 900, color: isTop3 ? '#1A1A1A' : '#fff',
+                        fontWeight: 800, color: isTop3 ? '#1A1A1A' : '#fff',
                         background: isTop3 ? TOP3_BG[i] : 'rgba(0,0,0,0.6)',
                         border: isTop3 ? 'none' : '1px solid rgba(255,255,255,0.35)',
                         letterSpacing:'-0.02em', lineHeight:1, flexShrink: 0,
@@ -1222,7 +1222,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
                           display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden',
                         } as React.CSSProperties}>{v.title}</span>
                         <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span style={{ fontSize:'0.65rem', fontWeight:800, color:ORANGE, flexShrink: 0 }}>{fmt(v.views)}회</span>
+                          <span style={{ fontSize:'0.65rem', fontWeight:600, color:ORANGE, flexShrink: 0 }}>{fmt(v.views)}회</span>
                           <span style={{ flex: 1, height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.18)', overflow: 'hidden', minWidth: '20px' }}>
                             <span style={{ display: 'block', width: `${barPct}%`, height: '100%', background: ORANGE, borderRadius: '2px' }} />
                           </span>
@@ -1263,7 +1263,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         <div style={{ position: 'relative', zIndex: 1, animation: endInView ? 'rwFadeUp 0.8s both' : 'none' }}>
           <div style={{ fontSize: '3.5rem', marginBottom: '20px', display: 'inline-block', animation: endInView ? 'rwHeartbeat 1.8s 0.5s ease-in-out infinite' : 'none' }}>🧡</div>
 
-          <h2 style={{ fontSize: 'clamp(2.2rem,7vw,5rem)', fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1, marginBottom: '20px' }}>
+          <h2 style={{ fontSize: 'clamp(2.2rem,7vw,5rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1, marginBottom: '20px' }}>
             {year}년도<br />
             <em style={{ color: ORANGE, fontStyle: 'italic' }}>고마웠어요</em>
           </h2>
