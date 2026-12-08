@@ -4,8 +4,6 @@ import ScrollObserver from './scroll-observer';
 import YoutubeSection from './youtube-modal';
 import ThemeToggle from './theme-toggle';
 import ScheduleEmbed from './schedule-embed';
-import { getSiteIssues } from './lib/fconline-db';
-import IssueGallery from './issue-gallery';
 
 const getYoutubeVideos = unstable_cache(async () => {
   try {
@@ -121,7 +119,7 @@ export default async function Home() {
     } catch { return { isLive: false, title: '', viewers: 0, broadNo: '' }; }
   };
 
-  const [videos, soopData, notices, liveStatus, issueImages] = await Promise.all([getYoutubeVideos(), getAllVods(), getNotices(), getLiveStatus(), getSiteIssues()]);
+  const [videos, soopData, notices, liveStatus] = await Promise.all([getYoutubeVideos(), getAllVods(), getNotices(), getLiveStatus()]);
   const footerYear = new Date().getFullYear();
   const vods: any[] = soopData.vods || [];
   const today = new Date();
@@ -213,56 +211,6 @@ export default async function Home() {
         .logo-shine-rect{ transform:translateX(-120px); transition:transform 0.7s cubic-bezier(0.22,1,0.36,1); }
         .logo-link:hover .logo-shine-rect{ transform:translateX(360px); }
         
-        .issue-grid { display: flex; flex-wrap: wrap; gap: 16px; }
-        .issue-item {
-          position: relative; min-width: 140px;
-          border-radius: var(--radius-card,24px);
-          background: var(--card);
-          border: 1px solid var(--card-border);
-          box-shadow: var(--card-shadow);
-          padding: 10px;
-          transition: transform 0.25s cubic-bezier(0.22,1,0.36,1), box-shadow 0.25s cubic-bezier(0.22,1,0.36,1);
-          font: inherit; cursor: zoom-in; display: block;
-        }
-        .issue-item:hover { transform: translateY(-4px); box-shadow: var(--card-shadow-hover); }
-        .issue-item-frame {
-          position: relative; width: 100%; height: 100%;
-          border-radius: calc(var(--radius-card,24px) - 10px);
-          overflow: hidden;
-          box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06);
-        }
-        [data-theme="dark"] .issue-item-frame { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
-        .issue-item-frame.fit-contain { background: var(--bg-deeper); }
-        .issue-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
-        .issue-item.size-large { aspect-ratio: 16 / 7; }
-        .issue-item.size-medium { aspect-ratio: 16 / 10; }
-        .issue-item.size-small { aspect-ratio: 4 / 3; }
-        @media (max-width: 768px) {
-          .issue-item { aspect-ratio: 4 / 3 !important; min-width: calc(50% - 8px); padding: 7px; }
-        }
-        .issue-lightbox {
-          position: fixed; inset: 0; z-index: 500;
-          background: rgba(0,0,0,0.86);
-          display: flex; align-items: center; justify-content: center;
-          padding: clamp(16px,5vw,56px);
-          cursor: zoom-out;
-          animation: issue-lightbox-fade 0.2s ease-out;
-        }
-        @keyframes issue-lightbox-fade { from { opacity: 0; } to { opacity: 1; } }
-        .issue-lightbox-img {
-          max-width: 100%; max-height: 100%;
-          border-radius: 12px;
-          box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-          cursor: default;
-        }
-        .issue-lightbox-close {
-          position: absolute; top: clamp(12px,3vw,28px); right: clamp(12px,3vw,28px);
-          width: 40px; height: 40px; border-radius: 50%; border: none;
-          background: rgba(255,255,255,0.12); color: #fff; font-size: 1.1rem;
-          display: flex; align-items: center; justify-content: center;
-          cursor: pointer; transition: background 0.2s;
-        }
-        .issue-lightbox-close:hover { background: rgba(255,255,255,0.22); }
         .gemini-open-btn { transition: opacity 0.2s, box-shadow 0.2s; }
         .gemini-open-btn:hover { opacity: 0.88; box-shadow: 0 8px 28px rgba(66,133,244,0.45) !important; }
         .gemini-steps { display: flex; flex-direction: column; gap: 0; }
@@ -397,15 +345,6 @@ export default async function Home() {
 
       <section id="top3" className="sec-main mob-section" style={{padding:'48px clamp(1.5rem,5vw,3rem) 0'}}>
         <div style={{maxWidth:'1400px',margin:'0 auto',paddingBottom:'40px'}} className="fade-in-up">
-          {issueImages.length > 0 && (
-            <div id="issues" style={{marginBottom:'48px'}}>
-              <div style={{display:'flex',flexDirection:'column',gap:'4px',marginBottom:'24px',paddingBottom:'14px',borderBottom:'3px solid #EB701A',width:'fit-content'}}>
-                <span style={{fontSize:'0.7rem',fontWeight:700,letterSpacing:'0.18em',color:'var(--text-muted)',textTransform:'uppercase'}}>ISSUES</span>
-                <h2 style={{fontSize:'clamp(1.6rem,3.5vw,2.6rem)',fontWeight:900,letterSpacing:'-0.04em',lineHeight:1,color:'var(--text)',margin:0}}>최근 이슈</h2>
-              </div>
-              <IssueGallery images={issueImages} />
-            </div>
-          )}
 <div style={{display:'flex',flexDirection:'column',gap:'4px',marginBottom:'24px',paddingBottom:'14px',borderBottom:'3px solid #EB701A',width:'fit-content'}}>
           <span style={{fontSize:'0.7rem',fontWeight:700,letterSpacing:'0.18em',color:'var(--text-muted)',textTransform:'uppercase'}}>YOUTUBE</span>
           <h2 style={{fontSize:'clamp(1.6rem,3.5vw,2.6rem)',fontWeight:900,letterSpacing:'-0.04em',lineHeight:1,color:'var(--text)',margin:0}}>유튜브 TOP 10</h2>
