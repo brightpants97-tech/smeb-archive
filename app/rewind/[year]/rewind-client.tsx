@@ -431,6 +431,14 @@ const RANK_INFO = [
 
 
 function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: MonthData[]; year: number; defaultMonth?: number | null }) {
+  const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
+  const detailsRef = useRef<HTMLDialogElement>(null);
+
+  function openDetails(video: Video) {
+    setSelectedVideo(video);
+    detailsRef.current?.showModal();
+  }
+
   const firstMonth = monthlyData.find(m => m.topVideos.length > 0)?.month ?? null;
   const initialMonth = (defaultMonth != null && monthlyData.some(m => m.month === defaultMonth && m.topVideos.length > 0))
     ? defaultMonth
@@ -461,6 +469,18 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
     <section style={{ padding: 'clamp(48px,8vw,80px) clamp(1.5rem,5vw,5rem)', borderTop: '1px solid var(--rw-border)', background: 'var(--rw-bg3)' }}>
       <div style={{ maxWidth: '1440px', margin: '0 auto' }}>
         <style>{`
+          .calendar-card-trigger { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
+          .calendar-card-trigger:focus-visible { outline: 3px solid #EB701A; outline-offset: -3px; }
+          .calendar-details { position: fixed; inset: 0; margin: auto; padding: 0; width: min(720px, calc(100% - 2rem)); max-height: 90dvh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--rw-border2); border-radius: 16px; background: var(--rw-bg); color: var(--rw-text); box-shadow: 0 16px 64px #0007; }
+          .calendar-details::backdrop { background: rgba(0,0,0,0.76); }
+          .calendar-details img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #090909; }
+          .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
+          .calendar-details h3 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
+          .calendar-details time { display: block; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
+          .calendar-details-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+          .calendar-details-actions a, .calendar-details-actions button { display: inline-flex; align-items: center; padding: 10px 16px; min-height: 44px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+          .calendar-details-actions a { background: #EB701A; color: #17100b; text-decoration: none; }
+          .calendar-details-actions button { background: var(--rw-bg4); color: var(--rw-text); border: 1px solid var(--rw-border2); }
           .tl-card { transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1); cursor: pointer; position: relative; }
           .tl-card:hover { transform: scale(1.05) !important; z-index: 30 !important; box-shadow: 0 10px 28px rgba(0,0,0,0.55) !important; }
           /* 10) 클릭 시 살짝 눌리는 느낌으로 클릭 반응성 표시 */
@@ -655,12 +675,13 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                         const isLatestDate = dKey === latestDateKey;
                         return (
                           <Fragment key={v.id}>
-                            <div onClick={() => window.open(`https://youtube.com/watch?v=${v.id}`, '_blank')} className="tl-card" style={{
+                            <div className="tl-card" style={{
                               background: t.card, border: `1px solid ${t.border}`, borderRadius: '10px', overflow: 'hidden',
                               borderLeft: sortMode === 'date' ? `3px solid ${t.border}` : `1px solid ${t.border}`,
                               // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
                               animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                             }}>
+                              <button type="button" className="calendar-card-trigger" aria-label={`${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openDetails(v)} />
                               <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
                                 <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                                 {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
@@ -732,7 +753,8 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                     const dColor = dateColorOf(v);
                     const d = new Date(v.publishedAt);
                     return (
-                      <div key={v.id} onClick={() => window.open(`https://youtube.com/watch?v=${v.id}`, '_blank')} style={{
+                      <button type="button" key={v.id} onClick={() => openDetails(v)} aria-haspopup="dialog" aria-label={`${v.title} 영상 정보`} style={{
+                        border: 0, font: 'inherit', textAlign: 'left',
                         display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 10px', borderRadius: '8px',
                         cursor: 'pointer', borderLeft: `3px solid ${t.dot}`, background: 'rgba(255,255,255,0.02)',
                       }}>
@@ -741,9 +763,9 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                           background: `${dColor}1a`, border: `1px solid ${dColor}`, borderRadius: '100px',
                           padding: '2px 8px', textAlign: 'center' as const,
                         }}>{d.getMonth() + 1}/{d.getDate()}</span>
-                        <p style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', color: 'rgba(255,255,255,0.9)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</p>
+                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', color: 'rgba(255,255,255,0.9)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</span>
                         <span title={`${v.views.toLocaleString('ko-KR')}회`} style={{ fontSize: '0.76rem', fontWeight: 800, color: t.dot, flexShrink: 0 }}>👁 {fmt(v.views)}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -752,6 +774,25 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
           </div>
         )}
 
+        <dialog ref={detailsRef} className="calendar-details" aria-labelledby="calendar-video-title"
+          onClose={() => setSelectedVideo(null)}
+          onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+          {selectedVideo && (
+            <div>
+              {selectedVideo.thumbnail && (
+                <img src={selectedVideo.largeThumbnail || selectedVideo.thumbnail} alt={`${selectedVideo.title} 썸네일`} />
+              )}
+              <div className="calendar-details-body">
+                <h3 id="calendar-video-title">{selectedVideo.title}</h3>
+                <time dateTime={selectedVideo.publishedAt}>업로드일 · {new Date(selectedVideo.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+                <div className="calendar-details-actions">
+                  <a href={`https://www.youtube.com/watch?v=${selectedVideo.id}`} target="_blank" rel="noopener noreferrer">영상으로 보기</a>
+                  <button type="button" onClick={() => detailsRef.current?.close()}>닫기</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </dialog>
       </div>
     </section>
   );

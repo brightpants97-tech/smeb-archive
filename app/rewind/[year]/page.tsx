@@ -19,7 +19,7 @@ export async function generateMetadata(
 }
 
 export interface Video {
-  id: string; title: string; thumbnail: string;
+  id: string; title: string; thumbnail: string; largeThumbnail?: string;
   publishedAt: string; views: number;
 }
 export interface MonthData {
@@ -90,6 +90,7 @@ async function fetchYTVideos(year: number): Promise<Video[]> {
           id: item.id,
           title: item.snippet.title,
           thumbnail: item.snippet.thumbnails.high?.url || item.snippet.thumbnails.medium?.url || '',
+          largeThumbnail: item.snippet.thumbnails.maxres?.url || item.snippet.thumbnails.standard?.url,
           publishedAt: item.snippet.publishedAt,
           views: parseInt(item.statistics?.viewCount || '0'),
         });
