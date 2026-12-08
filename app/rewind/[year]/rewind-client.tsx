@@ -464,15 +464,23 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
     ? [...(activeData?.topVideos ?? [])].sort((a, b) => b.views - a.views)
     : uploadsByDate;
   const selectedVideo = selectedIndex === null ? null : visibleVideos[selectedIndex];
-  function stepVideo(offset: number) {
-    setSelectedIndex(index => index === null ? null : Math.max(0, Math.min(visibleVideos.length - 1, index + offset)));
-  }
-
   const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
   const activeIdx = activeMonth != null ? monthsWithVideos.indexOf(activeMonth) : -1;
+  const nextMonth = activeIdx < 0 ? undefined : monthsWithVideos[activeIdx + 1];
+  const lastVideo = selectedIndex === visibleVideos.length - 1;
+  const nextMonthLabel = lastVideo && nextMonth !== undefined ? `${nextMonth}월로 넘어가기` : undefined;
   const goToMonth = (m: number, direction: 1 | -1) => { setDir(direction); setActiveMonth(m); };
   const goPrevMonth = () => { if (activeIdx > 0) goToMonth(monthsWithVideos[activeIdx - 1], -1); };
-  const goNextMonth = () => { if (activeIdx !== -1 && activeIdx < monthsWithVideos.length - 1) goToMonth(monthsWithVideos[activeIdx + 1], 1); };
+  const goNextMonth = () => { if (nextMonth !== undefined) goToMonth(nextMonth, 1); };
+
+  function stepVideo(offset: -1 | 1) {
+    if (offset === 1 && lastVideo && nextMonth !== undefined) {
+      goNextMonth();
+      setSelectedIndex(0);
+      return;
+    }
+    setSelectedIndex(index => index === null ? null : Math.max(0, Math.min(visibleVideos.length - 1, index + offset)));
+  }
 
   return (
     <section style={{ padding: 'clamp(48px,8vw,80px) clamp(1.5rem,5vw,5rem)', borderTop: '1px solid var(--rw-border)', background: 'var(--rw-bg3)' }}>
@@ -488,6 +496,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
           .calendar-preview button:disabled { opacity: .35; cursor: default; }
           .preview-prev { left: 8px; }
           .preview-next { right: 8px; }
+          .calendar-preview .preview-next-month { width: auto; padding: 0 14px; border-radius: 22px; font-family: inherit; font-size: 0.9rem; font-weight: 700; }
           .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
           .calendar-details h3 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
           .calendar-details time { display: block; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
@@ -802,7 +811,10 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                   <img src={selectedVideo.largeThumbnail || selectedVideo.thumbnail} alt={`${selectedVideo.title} 썸네일`} />
                 )}
                 <button type="button" className="preview-prev" aria-label="이전 영상" disabled={selectedIndex === 0} onClick={() => stepVideo(-1)}>‹</button>
-                <button type="button" className="preview-next" aria-label="다음 영상" disabled={selectedIndex === visibleVideos.length - 1} onClick={() => stepVideo(1)}>›</button>
+                <button type="button" className={nextMonthLabel ? 'preview-next preview-next-month' : 'preview-next'}
+                  aria-label={nextMonthLabel ?? '다음 영상'} disabled={lastVideo && nextMonth === undefined} onClick={() => stepVideo(1)}>
+                  {nextMonthLabel ? `${nextMonthLabel} ›` : '›'}
+                </button>
               </div>
               <div className="calendar-details-body">
                 <h3 id="calendar-video-title">{selectedVideo.title}</h3>
