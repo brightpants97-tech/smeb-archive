@@ -431,11 +431,11 @@ const RANK_INFO = [
 
 
 function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: MonthData[]; year: number; defaultMonth?: number | null }) {
-  const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const detailsRef = useRef<HTMLDialogElement>(null);
 
-  function openDetails(video: Video) {
-    setSelectedVideo(video);
+  function openDetails(index: number) {
+    setSelectedIndex(index);
     detailsRef.current?.showModal();
   }
 
@@ -459,6 +459,15 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
   }
 
   const activeData = monthlyData.find(m => m.month === activeMonth);
+  const uploadsByDate = [...(activeData?.topVideos ?? [])].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
+  const visibleVideos = viewMode === 'grid' && sortMode === 'views'
+    ? [...(activeData?.topVideos ?? [])].sort((a, b) => b.views - a.views)
+    : uploadsByDate;
+  const selectedVideo = selectedIndex === null ? null : visibleVideos[selectedIndex];
+  function stepVideo(offset: number) {
+    setSelectedIndex(index => index === null ? null : Math.max(0, Math.min(visibleVideos.length - 1, index + offset)));
+  }
+
   const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
   const activeIdx = activeMonth != null ? monthsWithVideos.indexOf(activeMonth) : -1;
   const goToMonth = (m: number, direction: 1 | -1) => { setDir(direction); setActiveMonth(m); };
@@ -474,6 +483,11 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
           .calendar-details { position: fixed; inset: 0; margin: auto; padding: 0; width: min(720px, calc(100% - 2rem)); max-height: 90dvh; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--rw-border2); border-radius: 16px; background: var(--rw-bg); color: var(--rw-text); box-shadow: 0 16px 64px #0007; }
           .calendar-details::backdrop { background: rgba(0,0,0,0.76); }
           .calendar-details img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #090909; }
+          .calendar-preview { position: relative; min-height: 60px; }
+          .calendar-preview button { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-content: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #101010db; color: white; font: 32px/1 system-ui, sans-serif; cursor: pointer; }
+          .calendar-preview button:disabled { opacity: .35; cursor: default; }
+          .preview-prev { left: 8px; }
+          .preview-next { right: 8px; }
           .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
           .calendar-details h3 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
           .calendar-details time { display: block; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
@@ -501,7 +515,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
         {/* 헤더 */}
         <div style={{ marginBottom: '20px' }}>
           <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: ORANGE, marginBottom: '8px' }}>Upload Calendar</p>
-          <h2 style={{ fontSize: 'clamp(1.6rem,3.5vw,2.6rem)', fontWeight: 900, letterSpacing: '-0.04em', color: '#fff', lineHeight: 1.1, marginBottom: '6px' }}>
+          <h2 style={{ fontSize: 'clamp(1.6rem,3.5vw,2.6rem)', fontWeight: 900, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1, marginBottom: '6px' }}>
             {year}년 <em style={{ color: ORANGE, fontStyle: 'italic' }}>업로드 캘린더</em>
           </h2>
         </div>
@@ -623,9 +637,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
               const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
               const maxV = Math.max(...activeData.topVideos.map(x => x.views), 1);
               // 9) 정렬 기준을 날짜순/조회수순 중에서 직접 선택 (기본은 날짜순)
-              const sorted = sortMode === 'date'
-                ? [...activeData.topVideos].sort((a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime())
-                : [...activeData.topVideos].sort((a, b) => b.views - a.views);
+              const sorted = visibleVideos;
               // 3) 같은 날짜는 같은 배지 색으로 - 등장 순서대로 고유 날짜에 색상을 순환 배정
               const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
               const dateKeyOf = (v: typeof sorted[number]) => {
@@ -633,7 +645,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                 return `${dd.getMonth() + 1}/${dd.getDate()}`;
               };
               const uniqueDateKeys: string[] = [];
-              for (const v of [...activeData.topVideos].sort((a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime())) {
+              for (const v of uploadsByDate) {
                 const k = dateKeyOf(v);
                 if (!uniqueDateKeys.includes(k)) uniqueDateKeys.push(k);
               }
@@ -681,7 +693,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                               // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
                               animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                             }}>
-                              <button type="button" className="calendar-card-trigger" aria-label={`${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openDetails(v)} />
+                              <button type="button" className="calendar-card-trigger" aria-label={`${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openDetails(i)} />
                               <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
                                 <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                                 {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
@@ -711,7 +723,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                               </div>
                               <div style={{ padding: '9px 10px 10px' }}>
                                 {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
-                                <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 700, color: 'rgba(255,255,255,0.94)', lineHeight: 1.3, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
+                                <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--rw-text)', lineHeight: 1.3, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
                                 {/* 8) 인기도 바 - 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */}
                                 <div style={{ marginTop: '8px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
                                   <div className="bar-fill" style={{ '--bar-w': `${barPct}%`, width: `${barPct}%`, height: '100%', background: t.dot, borderRadius: '2px' } as React.CSSProperties} />
@@ -729,7 +741,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
 
             {/* 10) 리스트 보기 - 그리드와 동일한 날짜 배지 스타일(색상 캡슐)을 적용해 뷰 전환 시 이질감 없게 */}
             {viewMode === 'list' && (() => {
-              const listSorted = [...activeData.topVideos].sort((a, b) => new Date(a.publishedAt).getTime() - new Date(b.publishedAt).getTime());
+              const listSorted = visibleVideos;
               const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
               const dateKeyOf = (v: typeof listSorted[number]) => {
                 const dd = new Date(v.publishedAt);
@@ -747,13 +759,13 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
               };
               return (
                 <div style={{ padding: '4px 28px 8px', display: 'flex', flexDirection: 'column' as const, gap: '2px' }}>
-                  {listSorted.map(v => {
+                  {listSorted.map((v, i) => {
                     const maxV = Math.max(...activeData.topVideos.map(x => x.views), 1);
                     const t = tier(v.views / maxV);
                     const dColor = dateColorOf(v);
                     const d = new Date(v.publishedAt);
                     return (
-                      <button type="button" key={v.id} onClick={() => openDetails(v)} aria-haspopup="dialog" aria-label={`${v.title} 영상 정보`} style={{
+                      <button type="button" key={v.id} onClick={() => openDetails(i)} aria-haspopup="dialog" aria-label={`${v.title} 영상 정보`} style={{
                         border: 0, font: 'inherit', textAlign: 'left',
                         display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 10px', borderRadius: '8px',
                         cursor: 'pointer', borderLeft: `3px solid ${t.dot}`, background: 'rgba(255,255,255,0.02)',
@@ -763,7 +775,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
                           background: `${dColor}1a`, border: `1px solid ${dColor}`, borderRadius: '100px',
                           padding: '2px 8px', textAlign: 'center' as const,
                         }}>{d.getMonth() + 1}/{d.getDate()}</span>
-                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', color: 'rgba(255,255,255,0.9)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</span>
+                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', color: 'var(--rw-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</span>
                         <span title={`${v.views.toLocaleString('ko-KR')}회`} style={{ fontSize: '0.76rem', fontWeight: 800, color: t.dot, flexShrink: 0 }}>👁 {fmt(v.views)}</span>
                       </button>
                     );
@@ -775,13 +787,23 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
         )}
 
         <dialog ref={detailsRef} className="calendar-details" aria-labelledby="calendar-video-title"
-          onClose={() => setSelectedVideo(null)}
+          onClose={() => setSelectedIndex(null)}
+          onKeyDown={event => {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+              event.preventDefault();
+              stepVideo(event.key === 'ArrowLeft' ? -1 : 1);
+            }
+          }}
           onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
           {selectedVideo && (
             <div>
-              {selectedVideo.thumbnail && (
-                <img src={selectedVideo.largeThumbnail || selectedVideo.thumbnail} alt={`${selectedVideo.title} 썸네일`} />
-              )}
+              <div className="calendar-preview">
+                {selectedVideo.thumbnail && (
+                  <img src={selectedVideo.largeThumbnail || selectedVideo.thumbnail} alt={`${selectedVideo.title} 썸네일`} />
+                )}
+                <button type="button" className="preview-prev" aria-label="이전 영상" disabled={selectedIndex === 0} onClick={() => stepVideo(-1)}>‹</button>
+                <button type="button" className="preview-next" aria-label="다음 영상" disabled={selectedIndex === visibleVideos.length - 1} onClick={() => stepVideo(1)}>›</button>
+              </div>
               <div className="calendar-details-body">
                 <h3 id="calendar-video-title">{selectedVideo.title}</h3>
                 <time dateTime={selectedVideo.publishedAt}>업로드일 · {new Date(selectedVideo.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
@@ -823,7 +845,16 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
   const [endRef, endInView]     = useInView(0.2);
   const [openRef, openInView]   = useInView(0.3);
   const [calRef, calInView]     = useInView(0.15);
-  const [lightMode, setLightMode] = useState(false);
+  const [lightMode, setLightMode] = useState(true);
+  useEffect(() => {
+    try { setLightMode(localStorage.getItem('rewind-theme') !== 'dark'); } catch { /* Storage may be unavailable. */ }
+  }, []);
+
+  function toggleTheme() {
+    const nextLightMode = !lightMode;
+    setLightMode(nextLightMode);
+    try { localStorage.setItem('rewind-theme', nextLightMode ? 'light' : 'dark'); } catch { /* Keep the selection for this visit. */ }
+  }
 
   // ── 섹션 진행 인디케이터 ──
   const SECTIONS = [
@@ -973,7 +1004,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
 
       {/* 독립 fixed 테마 토글 */}
       <button
-        onClick={() => setLightMode((m: boolean) => !m)}
+        onClick={toggleTheme}
         style={{
           position: 'fixed', top: '14px', right: 'clamp(1.2rem,4vw,3rem)',
           zIndex: 200,
@@ -995,7 +1026,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
 
         {/* 연도 + 카피 */}
         <div style={{ textAlign: 'center', position: 'relative', zIndex: 1, padding: '0 2rem' }}>
-          <div style={{ fontSize: 'clamp(6rem, 24vw, 17rem)', fontWeight: 900, letterSpacing: '-0.06em', lineHeight: 0.85, color: '#fff', fontStyle: 'italic', animation: 'rwScale 0.85s cubic-bezier(0.22,1,0.36,1) both, rwGlow 3.5s 0.85s ease-in-out infinite' }}>
+          <div style={{ fontSize: 'clamp(6rem, 24vw, 17rem)', fontWeight: 900, letterSpacing: '-0.06em', lineHeight: 0.85, color: 'var(--rw-text)', fontStyle: 'italic', animation: 'rwScale 0.85s cubic-bezier(0.22,1,0.36,1) both, rwGlow 3.5s 0.85s ease-in-out infinite' }}>
             {year}
           </div>
           <div style={{ fontSize: 'clamp(1rem, 2.8vw, 1.7rem)', fontWeight: 700, color: 'var(--rw-text)', marginTop: '20px', letterSpacing: '-0.02em', animation: 'rwFadeUp 0.7s 0.45s both' }}>
