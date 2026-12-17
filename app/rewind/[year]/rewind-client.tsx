@@ -430,19 +430,67 @@ const RANK_INFO = [
 ];
 
 
-function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, nextLabel }: {
+type CalendarNeighbors = {
+  previous?: Video;
+  next?: Video;
+  previousMonth?: number;
+  nextMonth?: number;
+};
+
+function CalendarPreview({ video, neighbors, onStep }: {
+  video: Video;
+  neighbors: CalendarNeighbors;
+  onStep: (direction: -1 | 1) => void;
+}) {
+  const slides = [
+    { item: neighbors.previous, position: 'previous', direction: -1 },
+    { item: video, position: 'current', direction: 0 },
+    { item: neighbors.next, position: 'next', direction: 1 },
+  ] as const;
+
+  return (
+    <div className="rewind-carousel">
+      {slides.map(({ item, position, direction }) => item && (
+        <div key={item.id} className={`rewind-slide slide-${position}`}>
+          <img src={item.largeThumbnail || item.thumbnail} alt={direction === 0 ? `${item.title} 썸네일` : ''} />
+          {direction !== 0 && (
+            <button type="button" tabIndex={-1} aria-label={`${item.title} 미리보기`}
+              title={item.title} onClick={() => onStep(direction)} />
+          )}
+        </div>
+      ))}
+      <div className="rewind-arrows">
+        {([-1, 1] as const).map(direction => {
+          const previous = direction === -1;
+          const month = previous ? neighbors.previousMonth : neighbors.nextMonth;
+          const label = month ? `${month}월로 넘어가기` : previous ? '이전 영상' : '다음 영상';
+          const available = previous ? neighbors.previous : neighbors.next;
+          return (
+            <button type="button" key={direction} aria-label={label} title={label}
+              disabled={!available} onClick={() => onStep(direction)}>
+              <span aria-hidden="true">{previous ? '‹' : '›'}</span>
+              {month && <small>{month}월</small>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors }: {
   video: Video;
   onClose: () => void;
   onStep: (direction: -1 | 1) => void;
   hasPrevious: boolean;
   hasNext: boolean;
-  nextLabel?: string;
+  neighbors?: CalendarNeighbors;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogRef.current?.showModal(); }, []);
 
   return (
-    <dialog ref={dialogRef} className="calendar-details" aria-label={video.title} onClose={onClose}
+    <dialog ref={dialogRef} className={neighbors ? 'calendar-details with-carousel' : 'calendar-details'} aria-label={video.title} onClose={onClose}
       onKeyDown={event => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
@@ -451,17 +499,18 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, nextLabel 
         }
       }}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-      <div>
-        <div className="calendar-preview">
-          {video.thumbnail && <img src={video.largeThumbnail || video.thumbnail} alt={`${video.title} 썸네일`} />}
-          <button type="button" className="preview-prev" aria-label="이전 영상" disabled={!hasPrevious} onClick={() => onStep(-1)}>‹</button>
-          <button type="button" className={nextLabel ? 'preview-next preview-next-month' : 'preview-next'}
-            aria-label={nextLabel ?? '다음 영상'} disabled={!hasNext} onClick={() => onStep(1)}>
-            {nextLabel ? `${nextLabel} ›` : '›'}
-          </button>
-        </div>
+      <div className={neighbors ? 'rewind-detail-card' : undefined}>
+        {neighbors ? (
+          <CalendarPreview video={video} neighbors={neighbors} onStep={onStep} />
+        ) : (
+          <div className="calendar-preview">
+            {video.thumbnail && <img src={video.largeThumbnail || video.thumbnail} alt={`${video.title} 썸네일`} />}
+            <button type="button" className="preview-prev" aria-label="이전 영상" disabled={!hasPrevious} onClick={() => onStep(-1)}>‹</button>
+            <button type="button" className="preview-next" aria-label="다음 영상" disabled={!hasNext} onClick={() => onStep(1)}>›</button>
+          </div>
+        )}
         <div className="calendar-details-body">
-          <h3>{video.title}</h3>
+          <h3 aria-live="polite">{video.title}</h3>
           <time dateTime={video.publishedAt}>업로드일 · {new Date(video.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
           <div className="calendar-details-actions">
             <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer">영상으로 보기</a>
@@ -497,20 +546,36 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
 
   const activeData = monthlyData.find(m => m.month === activeMonth);
   const uploadsByDate = [...(activeData?.topVideos ?? [])].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
-  const visibleVideos = viewMode === 'grid' && sortMode === 'views'
+  const byViews = viewMode === 'grid' && sortMode === 'views';
+  const visibleVideos = byViews
     ? [...(activeData?.topVideos ?? [])].sort((a, b) => b.views - a.views)
     : uploadsByDate;
   const selectedVideo = selectedIndex === null ? null : visibleVideos[selectedIndex];
   const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
   const activeIdx = activeMonth != null ? monthsWithVideos.indexOf(activeMonth) : -1;
   const nextMonth = activeIdx < 0 ? undefined : monthsWithVideos[activeIdx + 1];
+  const previousMonth = monthsWithVideos[activeIdx - 1];
+  const firstVideo = selectedIndex === 0;
   const lastVideo = selectedIndex === visibleVideos.length - 1;
-  const nextMonthLabel = lastVideo && nextMonth !== undefined ? `${nextMonth}월로 넘어가기` : undefined;
+
+  function adjacentUploads(month: number | undefined) {
+    const uploads = monthlyData.find(data => data.month === month)?.topVideos ?? [];
+    return [...uploads].sort((a, b) => byViews ? b.views - a.views : Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
+  }
+
+  const previousUploads = firstVideo ? adjacentUploads(previousMonth) : [];
+  const previous = firstVideo ? previousUploads.at(-1) : visibleVideos[(selectedIndex ?? 0) - 1];
+  const next = lastVideo ? adjacentUploads(nextMonth)[0] : visibleVideos[(selectedIndex ?? -1) + 1];
   const goToMonth = (m: number, direction: 1 | -1) => { setDir(direction); setActiveMonth(m); };
   const goPrevMonth = () => { if (activeIdx > 0) goToMonth(monthsWithVideos[activeIdx - 1], -1); };
   const goNextMonth = () => { if (nextMonth !== undefined) goToMonth(nextMonth, 1); };
 
   function stepVideo(offset: -1 | 1) {
+    if (offset === -1 && firstVideo && previousMonth !== undefined) {
+      goPrevMonth();
+      setSelectedIndex(previousUploads.length - 1);
+      return;
+    }
     if (offset === 1 && lastVideo && nextMonth !== undefined) {
       goNextMonth();
       setSelectedIndex(0);
@@ -818,7 +883,11 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
 
         {selectedVideo && (
           <VideoDetails video={selectedVideo} onClose={() => setSelectedIndex(null)} onStep={stepVideo}
-            hasPrevious={selectedIndex !== 0} hasNext={!lastVideo || nextMonth !== undefined} nextLabel={nextMonthLabel} />
+            hasPrevious={!!previous} hasNext={!!next} neighbors={{
+              previous, next,
+              previousMonth: firstVideo ? previousMonth : undefined,
+              nextMonth: lastVideo ? nextMonth : undefined,
+            }} />
         )}
       </div>
     </section>
@@ -912,7 +981,56 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         .calendar-preview button:disabled { opacity: .35; cursor: default; }
         .preview-prev { left: 8px; }
         .preview-next { right: 8px; }
-        .calendar-preview .preview-next-month { width: auto; padding: 0 14px; border-radius: 22px; font-family: inherit; font-size: 0.9rem; font-weight: 700; }
+        .calendar-details.with-carousel {
+          --main-width: min(720px, 55vw, 96dvh);
+          --side-width: min(280px, calc((100vw - var(--main-width)) / 2 - 96px));
+          --gap: 76px;
+          width: 100vw; max-width: 100vw; max-height: 96dvh; border: 0; border-radius: 0;
+          overflow-x: hidden; background: transparent; box-shadow: none;
+        }
+        .with-carousel::backdrop { background: rgba(8,9,12,.88); backdrop-filter: blur(5px); }
+        .rewind-detail-card { width: var(--main-width); margin: 0 auto; }
+        .with-carousel .calendar-details-body { background: var(--rw-bg); border-radius: 0 0 16px 16px; }
+        .rewind-carousel { position: relative; aspect-ratio: 16 / 9; isolation: isolate; }
+        .rewind-slide {
+          position: absolute; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 16 / 9;
+          width: var(--side-width); opacity: .48; overflow: hidden; border-radius: 12px; background: #090909;
+          transition: left .36s cubic-bezier(.22,.8,.28,1), width .36s cubic-bezier(.22,.8,.28,1), opacity .3s, border-radius .3s;
+        }
+        .rewind-slide.slide-previous { left: calc(0px - var(--gap) - var(--side-width) / 2); }
+        .rewind-slide.slide-next { left: calc(100% + var(--gap) + var(--side-width) / 2); }
+        .rewind-slide.slide-current { left: 50%; width: 100%; opacity: 1; z-index: 1; border-radius: 16px 16px 0 0; }
+        .rewind-slide:hover { opacity: .78; }
+        .rewind-slide.slide-current:hover { opacity: 1; }
+        .rewind-slide img { width: 100%; height: 100%; object-fit: contain; }
+        .rewind-slide button { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; background: transparent; border: 0; }
+        .rewind-arrows {
+          position: absolute; top: 50%; left: calc(0px - var(--gap)); right: calc(0px - var(--gap)); transform: translateY(-50%);
+          display: flex; justify-content: space-between; z-index: 2; pointer-events: none;
+        }
+        .rewind-arrows button {
+          width: var(--gap); padding: 0; display: grid; justify-items: center; align-content: center;
+          background: transparent; border: 0; color: #fff; cursor: pointer; pointer-events: auto;
+        }
+        .rewind-arrows span {
+          width: 46px; height: 46px; border: 1px solid #ffffff85; border-radius: 50%;
+          display: grid; place-items: center; background: #212328; font: 500 32px/1 'Paperlogy', sans-serif;
+        }
+        .rewind-arrows small { font-size: .82rem; font-weight: 700; margin-top: 6px; }
+        .rewind-arrows button:enabled:hover span { background: #fff; color: #151515; }
+        .rewind-arrows button:disabled { opacity: .3; cursor: default; }
+        @starting-style { .rewind-slide:not(.slide-current) { opacity: 0; } }
+        @media (max-width: 800px) {
+          .calendar-details.with-carousel { --main-width: 78vw; --side-width: 36vw; --gap: 10px; }
+          .rewind-carousel { margin-bottom: 58px; }
+          .rewind-arrows { top: 100%; left: 0; right: 0; height: 58px; transform: none; background: var(--rw-bg); padding: 0 12px; }
+          .rewind-arrows button { width: auto; min-width: 44px; display: flex; align-items: center; gap: 8px; color: var(--rw-text); }
+          .rewind-arrows button:last-child { flex-direction: row-reverse; }
+          .rewind-arrows span { width: 40px; height: 40px; color: #fff; border-color: var(--rw-border2); }
+          .rewind-arrows small { margin-top: 0; }
+          .with-carousel .calendar-details-body { padding-top: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) { .rewind-slide { transition: none; } }
         .calendar-details-body { padding: clamp(16px, 4vw, 24px); }
         .calendar-details h3 { margin: 0; font-weight: 700; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
         .calendar-details time { display: block; font-weight: 500; margin: 8px 0 20px; font-size: 0.9rem; color: var(--rw-text2); }
