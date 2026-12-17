@@ -1086,40 +1086,40 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
             </div>
           </div>
 
-
-
           {/* ── 가장 바빴던 달 ── */}
-          <div style={{ marginTop: '12px', padding: '18px 20px', background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '16px', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '20px', width: '100%', boxSizing: 'border-box' as const, flexWrap: 'wrap' as const }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <div>
-                <div style={{ fontSize: '0.65rem', color: 'var(--rw-text3)', letterSpacing: '0.1em', textTransform: 'uppercase' as const, marginBottom: '4px' }}>가장 바빴던 달</div>
-                <div style={{ fontSize: '2rem', fontWeight: 800, color: ORANGE }}>{MONTH_KO[stats.peakMonth.month - 1]}</div>
-              </div>
-              <InfoTip text="유튜브 업로드와 SOOP 방송을 합쳐 가장 많았던 달이에요" />
-            </div>
-            {(() => {
-              const yt = stats.peakMonth.ytCount, soop = stats.peakMonth.soopCount;
-              const maxV = Math.max(yt, soop, 1);
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '7px', flex: 1, minWidth: '140px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--rw-red)', width: '38px', flexShrink: 0 }}>YT</span>
-                    <div style={{ flex: 1, height: '8px', borderRadius: '5px', background: 'var(--rw-bg4)', overflow: 'hidden' }}>
-                      <div style={{ width: `${(yt / maxV) * 100}%`, height: '100%', background: '#ff6b6b', borderRadius: '5px', transition: 'width 0.6s ease' }} />
-                    </div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--rw-text3)', width: '38px', textAlign: 'right' as const, flexShrink: 0 }}>{yt}개</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--rw-blue)', width: '38px', flexShrink: 0 }}>SOOP</span>
-                    <div style={{ flex: 1, height: '8px', borderRadius: '5px', background: 'var(--rw-bg4)', overflow: 'hidden' }}>
-                      <div style={{ width: `${(soop / maxV) * 100}%`, height: '100%', background: '#60a8ff', borderRadius: '5px', transition: 'width 0.6s ease' }} />
-                    </div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--rw-text3)', width: '38px', textAlign: 'right' as const, flexShrink: 0 }}>{soop}개</span>
-                  </div>
+          {year !== 2026 && (
+            <div style={{ marginTop: '12px', padding: '18px 20px', background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '16px', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: '20px', width: '100%', boxSizing: 'border-box' as const, flexWrap: 'wrap' as const }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div>
+                  <div style={{ fontSize: '0.65rem', color: 'var(--rw-text3)', letterSpacing: '0.1em', textTransform: 'uppercase' as const, marginBottom: '4px' }}>가장 바빴던 달</div>
+                  <div style={{ fontSize: '2rem', fontWeight: 800, color: ORANGE }}>{MONTH_KO[stats.peakMonth.month - 1]}</div>
                 </div>
-              );
-            })()}
-          </div>
+                <InfoTip text="유튜브 업로드와 SOOP 방송을 합쳐 가장 많았던 달이에요" />
+              </div>
+              {(() => {
+                const yt = stats.peakMonth.ytCount, soop = stats.peakMonth.soopCount;
+                const maxV = Math.max(yt, soop, 1);
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column' as const, gap: '7px', flex: 1, minWidth: '140px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--rw-red)', width: '38px', flexShrink: 0 }}>YT</span>
+                      <div style={{ flex: 1, height: '8px', borderRadius: '5px', background: 'var(--rw-bg4)', overflow: 'hidden' }}>
+                        <div style={{ width: `${(yt / maxV) * 100}%`, height: '100%', background: '#ff6b6b', borderRadius: '5px', transition: 'width 0.6s ease' }} />
+                      </div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--rw-text3)', width: '38px', textAlign: 'right' as const, flexShrink: 0 }}>{yt}개</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--rw-blue)', width: '38px', flexShrink: 0 }}>SOOP</span>
+                      <div style={{ flex: 1, height: '8px', borderRadius: '5px', background: 'var(--rw-bg4)', overflow: 'hidden' }}>
+                        <div style={{ width: `${(soop / maxV) * 100}%`, height: '100%', background: '#60a8ff', borderRadius: '5px', transition: 'width 0.6s ease' }} />
+                      </div>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--rw-text3)', width: '38px', textAlign: 'right' as const, flexShrink: 0 }}>{soop}개</span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </div>
       </section>
       {/* ───────────────── ③ 업로드 캘린더 ───────────────── */}
