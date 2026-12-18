@@ -49,7 +49,9 @@ export default function CategoryEditor({ years }: { years: number[] }) {
         return;
       }
       if (action === 'list') {
-        setLibrary(data);
+        const { videos, categories }: Library = data;
+        videos.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
+        setLibrary({ videos, categories });
         setYear(targetYear);
         setMonth('');
         setQuery('');
@@ -125,17 +127,27 @@ export default function CategoryEditor({ years }: { years: number[] }) {
                   setSelected(allChecked ? selected.filter(id => !ids.includes(id)) : [...new Set([...selected, ...ids])]);
                   setMessage('');
                 }} /> 검색 결과 {results.length}편 전체 선택
+                <small>오래된 순</small>
               </label>
               {!results.length && <p>검색 결과가 없어요.</p>}
               {results.map(v => (
-                <label className={styles.item} key={v.id}>
-                  <input type="checkbox" checked={selected.includes(v.id)} onChange={e => {
-                    setSelected(e.target.checked ? [...selected, v.id] : selected.filter(id => id !== v.id));
-                    setMessage('');
-                  }} />
-                  <img src={v.thumbnail} alt="" loading="lazy" />
-                  <span><small>{v.publishedAt.slice(0, 10)} {categories[v.id] && <b>{categories[v.id]}</b>}</small>{v.title}</span>
-                </label>
+                <div className={styles.item} key={v.id}>
+                  <label>
+                    <input type="checkbox" checked={selected.includes(v.id)} onChange={e => {
+                      setSelected(e.target.checked ? [...selected, v.id] : selected.filter(id => id !== v.id));
+                      setMessage('');
+                    }} />
+                    <img src={v.thumbnail} alt="" loading="lazy" />
+                    <span><small>{v.publishedAt.slice(0, 10)} {categories[v.id] && <b>{categories[v.id]}</b>}</small>{v.title}</span>
+                  </label>
+                  <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer"
+                    aria-label={`${v.title} 유튜브에서 보기 (새 탭)`} title="유튜브에서 보기 (새 탭)">
+                    <span>영상 보기</span>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5" />
+                    </svg>
+                  </a>
+                </div>
               ))}
             </section>
           </fieldset>

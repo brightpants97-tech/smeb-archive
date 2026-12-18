@@ -29,10 +29,14 @@
 .list { grid-area: 1 / 1; min-width: 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters input { flex: 1 1 210px; }
-.check, .item { display: flex; align-items: center; gap: 12px; padding: 14px 10px; cursor: pointer; font-weight: 600; }
+.check, .item label { display: flex; align-items: center; gap: 12px; padding: 14px 10px; cursor: pointer; font-weight: 600; }
 .check { margin: 8px 0; }
 .page input[type=checkbox] { width: 19px; height: 19px; flex: none; accent-color: #913d08; }
-.item { border-top: 1px solid #d9d2cb; line-height: 1.45; overflow-wrap: anywhere; }
+.check small { margin-left: auto; color: #62574f; }
+.item { display: flex; align-items: center; gap: 8px; padding-right: 8px; border-top: 1px solid #d9d2cb; line-height: 1.45; overflow-wrap: anywhere; }
+.item label { min-width: 0; flex: 1; }
+.item a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-height: 44px; padding: 0 12px; border: 1px solid #c2ad9e; border-radius: 9px; font-size: 14px; text-decoration: none; background: white; }
+.item a:hover, .item a:focus-visible { color: white; background: #913d08; border-color: #913d08; }
 .item:hover { background: white; }
 .item:has(:checked) { background: #ffe8d4; }
 .item img { width: clamp(72px, 12vw, 124px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 7px; }
@@ -42,6 +46,12 @@
   .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .panel, .list { grid-area: auto; position: static; max-height: none; }
   .list { overflow: auto; max-height: 65dvh; }
-  .item { padding-inline: 4px; font-size: 14px; gap: 8px; }
+  .item { padding-right: 4px; gap: 4px; }
+  .item label { padding-inline: 4px; font-size: 14px; gap: 8px; }
   .preview img { max-width: 240px; justify-self: center; }
+}
+@media (max-width: 540px) {
+  .item a { width: 44px; padding: 0; }
+  .item a span { display: none; }
+  .check { font-size: 14px; padding-inline: 4px; gap: 8px; }
 }
