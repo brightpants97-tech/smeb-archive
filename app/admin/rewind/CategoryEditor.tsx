@@ -97,6 +97,12 @@ export default function CategoryEditor({ years }: { years: number[] }) {
                 <strong>영상 {selected.length}편 선택</strong>
                 <button disabled={!selected.length} onClick={() => setSelected([])}>선택 초기화</button>
               </div>
+              <label htmlFor="saved-category">기존 카테고리</label>
+              <select id="saved-category" disabled={!names.length} value={names.includes(label) ? label : ''}
+                onChange={e => { setLabel(e.target.value); setMessage(''); }}>
+                <option value="">{names.length ? '목록에서 선택 또는 직접 입력' : '등록된 카테고리가 없어요'}</option>
+                {names.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
               <label htmlFor="category">카테고리 이름</label>
               <input id="category" value={label} list="categories" maxLength={40} placeholder="예) 챌린저 도전기"
                 onChange={e => { setLabel(e.target.value); setMessage(''); }} />
