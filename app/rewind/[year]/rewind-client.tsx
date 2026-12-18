@@ -498,13 +498,14 @@ function CalendarPreview({ video, neighbors, onStep }: {
   );
 }
 
-function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors }: {
+function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors, category }: {
   video: Video;
   onClose: () => void;
   onStep: (direction: -1 | 1) => void;
   hasPrevious: boolean;
   hasNext: boolean;
   neighbors?: CalendarNeighbors;
+  category?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const celebrated = video.views >= VIEW_MILESTONE;
@@ -531,6 +532,7 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors 
       }}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
       <div className={neighbors ? 'rewind-detail-card' : undefined}>
+        {category && <h2 className="rewind-category" aria-live="polite">{category}</h2>}
         {neighbors ? (
           <CalendarPreview video={video} neighbors={neighbors} onStep={onStep} />
         ) : (
@@ -567,6 +569,22 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors 
 
 function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: MonthData[]; year: number; defaultMonth?: number | null }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [categories, setCategories] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const controller = new AbortController();
+    function refresh() {
+      fetch('/api/rewind-categories', { signal: controller.signal, cache: 'no-store' })
+        .then(res => res.ok ? res.json() : null)
+        .then(data => { if (data && !controller.signal.aborted) setCategories(data); })
+        .catch(() => { /* The calendar still works when categories are unavailable. */ });
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
 
   const firstMonth = monthlyData.find(m => m.topVideos.length > 0)?.month ?? null;
   const initialMonth = (defaultMonth != null && monthlyData.some(m => m.month === defaultMonth && m.topVideos.length > 0))
@@ -925,7 +943,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
         )}
 
         {selectedVideo && (
-          <VideoDetails video={selectedVideo} onClose={() => setSelectedIndex(null)} onStep={stepVideo}
+          <VideoDetails video={selectedVideo} category={categories[selectedVideo.id]} onClose={() => setSelectedIndex(null)} onStep={stepVideo}
             hasPrevious={!!previous} hasNext={!!next} neighbors={{
               previous, next,
               previousMonth: firstVideo ? previousMonth : undefined,
@@ -1034,6 +1052,12 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         }
         .with-carousel::backdrop { background: rgba(8,9,12,.88); backdrop-filter: blur(5px); }
         .rewind-detail-card { width: var(--main-width); margin: 0 auto; }
+        .with-carousel .rewind-category {
+          margin: 0 0 clamp(12px, 2.4dvh, 26px); text-align: center; color: #fff;
+          font-size: clamp(1.6rem, min(4.2vw, 5.8dvh), 3.5rem); font-weight: 800;
+          line-height: 1.2; letter-spacing: -.035em; text-wrap: balance;
+          word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 3px 18px #0009;
+        }
         .with-carousel .calendar-details-body { background: var(--rw-bg); border-radius: 0 0 16px 16px; }
         .rewind-carousel { position: relative; aspect-ratio: 16 / 9; isolation: isolate; }
         .rewind-slide {
