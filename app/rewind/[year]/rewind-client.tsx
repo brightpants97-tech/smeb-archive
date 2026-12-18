@@ -431,16 +431,17 @@ const RANK_INFO = [
 ];
 
 
-type CalendarNeighbors = {
+type VideoNeighbors = {
   previous?: Video;
   next?: Video;
   previousMonth?: number;
   nextMonth?: number;
+  rank?: number;
 };
 
-function CalendarPreview({ video, neighbors, onStep }: {
+function VideoCarousel({ video, neighbors, onStep }: {
   video: Video;
-  neighbors: CalendarNeighbors;
+  neighbors: VideoNeighbors;
   onStep: (direction: -1 | 1) => void;
 }) {
   const milestone = getMilestone(video.views);
@@ -466,13 +467,15 @@ function CalendarPreview({ video, neighbors, onStep }: {
         {([-1, 1] as const).map(direction => {
           const previous = direction === -1;
           const month = previous ? neighbors.previousMonth : neighbors.nextMonth;
-          const label = month ? `${month}월로 넘어가기` : previous ? '이전 영상' : '다음 영상';
           const available = previous ? neighbors.previous : neighbors.next;
+          const targetRank = neighbors.rank && available ? neighbors.rank + direction : undefined;
+          const caption = targetRank ? `${targetRank}위` : month ? `${month}월` : '';
+          const label = caption ? `${caption}로 넘어가기` : previous ? '이전 영상' : '다음 영상';
           return (
             <button type="button" key={direction} aria-label={label} title={label}
               disabled={!available} onClick={() => onStep(direction)}>
               <span aria-hidden="true">{previous ? '‹' : '›'}</span>
-              {month && <small>{month}월</small>}
+              {caption && <small>{caption}</small>}
             </button>
           );
         })}
@@ -481,13 +484,11 @@ function CalendarPreview({ video, neighbors, onStep }: {
   );
 }
 
-function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors, category }: {
+function VideoDetails({ video, onClose, onStep, neighbors, category }: {
   video: Video;
   onClose: () => void;
   onStep: (direction: -1 | 1) => void;
-  hasPrevious: boolean;
-  hasNext: boolean;
-  neighbors?: CalendarNeighbors;
+  neighbors: VideoNeighbors;
   category?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -505,29 +506,23 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors,
   }, [video.id]);
 
   return (
-    <dialog ref={dialogRef} className={neighbors ? 'calendar-details with-carousel' : 'calendar-details'} aria-label={video.title} onClose={onClose}
+    <dialog ref={dialogRef} className="calendar-details with-carousel" aria-label={video.title} onClose={onClose}
       onKeyDown={event => {
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
-          if (event.key === 'ArrowLeft' && hasPrevious) onStep(-1);
-          if (event.key === 'ArrowRight' && hasNext) onStep(1);
+          if (event.key === 'ArrowLeft' && neighbors.previous) onStep(-1);
+          if (event.key === 'ArrowRight' && neighbors.next) onStep(1);
         }
       }}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-      <div className={neighbors ? 'rewind-detail-card' : undefined}>
+      <div className="rewind-detail-card">
         {category && <h2 className="rewind-category" aria-live="polite">{category}</h2>}
-        {neighbors ? (
-          <CalendarPreview video={video} neighbors={neighbors} onStep={onStep} />
-        ) : (
-          <div className="calendar-preview">
-            {milestone && <ViewCelebration key={video.id} tier={milestone} />}
-            {video.thumbnail && <img src={video.largeThumbnail || video.thumbnail} alt={`${video.title} 썸네일`} />}
-            <button type="button" className="preview-prev" aria-label="이전 영상" disabled={!hasPrevious} onClick={() => onStep(-1)}>‹</button>
-            <button type="button" className="preview-next" aria-label="다음 영상" disabled={!hasNext} onClick={() => onStep(1)}>›</button>
-          </div>
-        )}
+        <VideoCarousel video={video} neighbors={neighbors} onStep={onStep} />
         <div className="calendar-details-body">
-          <h3 aria-live="polite">{video.title}</h3>
+          <h3 aria-live="polite">
+            {neighbors.rank && <span style={{ color: 'var(--rw-accent)', fontWeight: 800 }}>{neighbors.rank}위 · </span>}
+            {video.title}
+          </h3>
           <div className="video-meta">
             <time dateTime={video.publishedAt}>업로드일 · {new Date(video.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
             <span>조회수 <strong>{fmt(video.views)}회</strong></span>
@@ -920,7 +915,7 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
 
         {selectedVideo && (
           <VideoDetails video={selectedVideo} category={categories[selectedVideo.id]} onClose={() => setSelectedIndex(null)} onStep={stepVideo}
-            hasPrevious={!!previous} hasNext={!!next} neighbors={{
+            neighbors={{
               previous, next,
               previousMonth: firstVideo ? previousMonth : undefined,
               nextMonth: lastVideo ? nextMonth : undefined,
@@ -1014,11 +1009,6 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         dialog.calendar-details:focus-visible { outline: none; }
         .calendar-details::backdrop { background: rgba(0,0,0,0.76); }
         .calendar-details img { display: block; width: 100%; height: auto; max-height: 55dvh; object-fit: contain; background: #090909; }
-        .calendar-preview { position: relative; min-height: 60px; }
-        .calendar-preview button { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-content: center; width: 44px; height: 44px; border: 1px solid #ffffff80; border-radius: 50%; background: #101010db; color: white; font-size: 32px; font-weight: 500; line-height: 1; cursor: pointer; }
-        .calendar-preview button:disabled { opacity: .35; cursor: default; }
-        .preview-prev { left: 8px; }
-        .preview-next { right: 8px; }
         .calendar-details.with-carousel {
           --main-width: min(720px, 55vw, 96dvh);
           --side-width: min(280px, calc((100vw - var(--main-width)) / 2 - 96px));
@@ -1359,7 +1349,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
 
       {rankIndex !== null && top10[rankIndex] && (
         <VideoDetails video={top10[rankIndex]} onClose={() => setRankIndex(null)}
-          hasPrevious={rankIndex > 0} hasNext={rankIndex < top10.length - 1}
+          neighbors={{ previous: top10[rankIndex - 1], next: top10[rankIndex + 1], rank: rankIndex + 1 }}
           onStep={direction => setRankIndex(index => index === null ? null : Math.max(0, Math.min(top10.length - 1, index + direction)))} />
       )}
 
