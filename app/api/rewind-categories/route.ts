@@ -1,3 +1,4 @@
+import { scrypt, timingSafeEqual } from 'node:crypto';
 import { Redis } from '@upstash/redis';
 import { VALID_YEARS, fetchYTVideos } from '@/app/lib/rewind-videos';
 
@@ -26,11 +27,23 @@ export async function GET() {
   }
 }
 
+async function verifyPassword(password: unknown): Promise<boolean> {
+  const stored = process.env.REWIND_ADMIN_PASSWORD_HASH;
+  if (typeof password !== 'string' || !password || password.length > 256 ||
+      !stored || !/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(stored)) return false;
+  const [salt, digest] = stored.split('.');
+  const expected = Buffer.from(digest, 'hex');
+  return new Promise(resolve => {
+    scrypt(password, Buffer.from(salt, 'hex'), expected.length,
+      { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 },
+      (error, derived) => resolve(!error && timingSafeEqual(derived, expected)));
+  });
+}
+
 export async function POST(request: Request) {
-  const password = process.env.FC_ADMIN_PASSWORD;
   const body = await request.json().catch(() => null);
-  if (!password || body?.password !== password) {
-    return failure('사이트 관리자 비밀번호를 확인해 주세요.', 401);
+  if (!(await verifyPassword(body?.password))) {
+    return failure('리와인드 관리자 비밀번호를 확인해 주세요.', 401);
   }
   if (!VALID_YEARS.includes(body?.year)) return failure('연도를 확인해 주세요.', 400);
   try {

@@ -82,7 +82,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
         <p>선택한 영상의 큰 썸네일 위에 표시됩니다. 원래 영상 제목은 그대로 유지돼요.</p>
         {!library ? (
           <form className={styles.login} onSubmit={e => { e.preventDefault(); request('list'); }}>
-            <label htmlFor="admin-password">사이트 관리자 비밀번호</label>
+            <label htmlFor="admin-password">리와인드 관리자 비밀번호</label>
             <input id="admin-password" type="password" autoComplete="current-password" required value={password}
               disabled={busy} onChange={e => setPassword(e.target.value)} />
             <button className={styles.primary} disabled={busy}>{busy ? '불러오는 중…' : '로그인'}</button>
