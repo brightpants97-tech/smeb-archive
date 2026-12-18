@@ -538,7 +538,7 @@ function VideoDetails({ video, onClose, onStep, neighbors, category }: {
   );
 }
 
-function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: MonthData[]; year: number; defaultMonth?: number | null }) {
+function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year: number }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [categories, setCategories] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -557,11 +557,8 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
     };
   }, []);
 
-  const firstMonth = monthlyData.find(m => m.topVideos.length > 0)?.month ?? null;
-  const initialMonth = (defaultMonth != null && monthlyData.some(m => m.month === defaultMonth && m.topVideos.length > 0))
-    ? defaultMonth
-    : firstMonth;
-  const [activeMonth, setActiveMonth] = useState<number | null>(initialMonth);
+  const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
+  const [activeMonth, setActiveMonth] = useState<number | null>(monthsWithVideos[0] ?? null);
   const [dir, setDir] = useState<1 | -1>(1);
   // 1) 타임라인 제거 - 그리드(전체 보기) / 리스트(텍스트) 두 가지 보기 모드만 남김, 기본은 그리드
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -583,7 +580,6 @@ function UploadCalendar({ monthlyData, year, defaultMonth }: { monthlyData: Mont
     ? [...(activeData?.topVideos ?? [])].sort((a, b) => b.views - a.views)
     : uploadsByDate;
   const selectedVideo = selectedIndex === null ? null : visibleVideos[selectedIndex];
-  const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
   const activeIdx = activeMonth != null ? monthsWithVideos.indexOf(activeMonth) : -1;
   const nextMonth = activeIdx < 0 ? undefined : monthsWithVideos[activeIdx + 1];
   const previousMonth = monthsWithVideos[activeIdx - 1];
@@ -1242,7 +1238,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
       </section>
       {/* ───────────────── ③ 업로드 캘린더 ───────────────── */}
       <div ref={calRef as React.RefObject<HTMLDivElement>}>
-        <UploadCalendar monthlyData={monthlyData} year={year} defaultMonth={stats.peakMonth.month} />
+        <UploadCalendar monthlyData={monthlyData} year={year} />
       </div>
 
       {/* 섹션 진행 인디케이터 */}
