@@ -1,5 +1,6 @@
 'use client'; // build:1785597211
 import { useState, useEffect, useRef, Fragment } from 'react';
+import { getMilestone, MilestoneBadge, ViewCelebration } from './view-milestones';
 import type { Video, MonthData, RewindStats } from './page';
 
 const ORANGE = '#EB701A';
@@ -437,30 +438,12 @@ type CalendarNeighbors = {
   nextMonth?: number;
 };
 
-const VIEW_MILESTONE = 500_000;
-
-function ViewConfetti() {
-  const colors = ['#ffd454', '#fff2ac', '#fc8052', '#66e2cf', '#ff92b1'];
-  return (
-    <div className="view-confetti" aria-hidden="true">
-      {Array.from({ length: 32 }, (_, i) => (
-        <i key={i} style={{
-          left: i % 2 ? '96%' : '4%',
-          backgroundColor: colors[i % colors.length],
-          animationDelay: `${150 + (i * 43) % 240}ms`,
-          '--drift': `${(i % 2 ? -1 : 1) * (4 + (i * 17) % 35)}cqw`,
-          '--rise': `${12 + (i * 23) % 54}cqh`,
-        } as React.CSSProperties} />
-      ))}
-    </div>
-  );
-}
-
 function CalendarPreview({ video, neighbors, onStep }: {
   video: Video;
   neighbors: CalendarNeighbors;
   onStep: (direction: -1 | 1) => void;
 }) {
+  const milestone = getMilestone(video.views);
   const slides = [
     { item: neighbors.previous, position: 'previous', direction: -1 },
     { item: video, position: 'current', direction: 0 },
@@ -478,7 +461,7 @@ function CalendarPreview({ video, neighbors, onStep }: {
           )}
         </div>
       ))}
-      {video.views >= VIEW_MILESTONE && <ViewConfetti key={video.id} />}
+      {milestone && <ViewCelebration key={video.id} tier={milestone} />}
       <div className="rewind-arrows">
         {([-1, 1] as const).map(direction => {
           const previous = direction === -1;
@@ -508,7 +491,7 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors,
   category?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const celebrated = video.views >= VIEW_MILESTONE;
+  const milestone = getMilestone(video.views);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -537,7 +520,7 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors,
           <CalendarPreview video={video} neighbors={neighbors} onStep={onStep} />
         ) : (
           <div className="calendar-preview">
-            {celebrated && <ViewConfetti key={video.id} />}
+            {milestone && <ViewCelebration key={video.id} tier={milestone} />}
             {video.thumbnail && <img src={video.largeThumbnail || video.thumbnail} alt={`${video.title} 썸네일`} />}
             <button type="button" className="preview-prev" aria-label="이전 영상" disabled={!hasPrevious} onClick={() => onStep(-1)}>‹</button>
             <button type="button" className="preview-next" aria-label="다음 영상" disabled={!hasNext} onClick={() => onStep(1)}>›</button>
@@ -548,14 +531,7 @@ function VideoDetails({ video, onClose, onStep, hasPrevious, hasNext, neighbors,
           <div className="video-meta">
             <time dateTime={video.publishedAt}>업로드일 · {new Date(video.publishedAt).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
             <span>조회수 <strong>{fmt(video.views)}회</strong></span>
-            {celebrated && (
-              <span key={video.id} className="view-milestone">
-                <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
-                  <path d="M8 2Q9 9 16 10Q9 11 8 19Q7 11 0 10Q7 9 8 2ZM16 0Q16.5 3.5 20 4Q16.5 4.5 16 8Q15.5 4.5 12 4Q15.5 3.5 16 0Z" />
-                </svg>
-                50만 회 돌파!
-              </span>
-            )}
+            {milestone && <MilestoneBadge key={video.id} tier={milestone} />}
           </div>
           <div className="calendar-details-actions">
             <a href={`https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer">영상으로 보기</a>
@@ -1103,22 +1079,6 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         .calendar-details h3 { margin: 0; font-weight: 700; font-size: clamp(1.15rem, 3vw, 1.6rem); line-height: 1.4; overflow-wrap: anywhere; }
         .video-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 20px; font-size: .9rem; line-height: 1.6; font-weight: 500; color: var(--rw-text2); }
         .video-meta strong { font-weight: 700; color: var(--rw-text); font-variant-numeric: tabular-nums; }
-        .view-milestone { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 99px; background: linear-gradient(110deg,#ffe498,#fff3bf,#ffcd60); color: #653700; font-size: .84rem; font-weight: 800; }
-        .view-confetti { container-type: size; position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }
-        .view-confetti i { position: absolute; top: 0; width: 7px; height: 11px; border-radius: 2px; opacity: 0; }
-        @media (prefers-reduced-motion: no-preference) {
-          .view-milestone { animation: milestonePop .52s .15s ease-out; }
-          .view-confetti i { animation: viewBurst 1.2s both, viewSpin 1.2s linear; }
-        }
-        @keyframes milestonePop { 45% { transform: scale(1.1); box-shadow: 0 0 16px #ffb52d99; } }
-        @keyframes viewBurst {
-          0% { opacity: 0; transform: translate(0, 92cqh); animation-timing-function: ease-out; }
-          10% { opacity: 1; }
-          42% { transform: translate(calc(var(--drift) * .65), var(--rise)); animation-timing-function: ease-in; }
-          70% { opacity: 1; }
-          100% { opacity: 0; transform: translate(var(--drift), 104cqh); }
-        }
-        @keyframes viewSpin { 50% { scale: .4 1; } to { rotate: 540deg; } }
         .calendar-details-actions { display: flex; flex-wrap: wrap; gap: 10px; }
         .calendar-details-actions a, .calendar-details-actions button { display: inline-flex; align-items: center; padding: 10px 16px; min-height: 44px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
         .calendar-details-actions a { background: var(--rw-active); color: var(--rw-on-active); text-decoration: none; }

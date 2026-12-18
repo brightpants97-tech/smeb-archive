@@ -1,0 +1,60 @@
+.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding: 4px 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  color: var(--ink);
+  background: linear-gradient(112deg, var(--color), var(--light) 47%, var(--color));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+  font-size: .92rem;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.badge[data-level="100"] {
+  color: #ffdf81;
+  background: linear-gradient(112deg, #291a05, #573505, #231806);
+  box-shadow: inset 0 0 0 1.5px #ffca51, 0 2px 12px #eea21e50;
+  padding: 5px 14px;
+  font-size: 1rem;
+}
+.burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 15px 15px 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .burst { animation: edgeGlow 1.45s .18s both; }
+  .badge { animation: pop .55s .15s ease-out; }
+  .badge::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, #ffffffaa 50%, transparent 70%);
+    animation: shine .9s .35s both;
+  }
+  .badge[data-level="100"]::after { animation-iteration-count: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst { display: none; }
+}
+@keyframes pop {
+  45% { transform: scale(1.1); }
+  75% { transform: scale(.97); }
+}
+@keyframes shine {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(110%); }
+}
+@keyframes edgeGlow {
+  0%, 100% { box-shadow: inset 0 0 0 transparent; }
+  20% { box-shadow: inset 0 0 32px currentColor; }
+}
