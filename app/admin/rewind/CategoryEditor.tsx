@@ -76,8 +76,9 @@ export default function CategoryEditor({ years }: { years: number[] }) {
   return (
     <main className={styles.page}>
       <div className={styles.wrap}>
-        <header className={styles.row}>
+        <header className={styles.row} style={{ flexWrap: 'wrap' }}>
           <a href={`/rewind/${year}`} target="_blank" rel="noopener noreferrer">← {year} 리와인드 보기</a>
+          <a href="/admin/banner">홈 배너 관리 →</a>
           {library && <button disabled={busy} onClick={() => { setLibrary(null); setPassword(''); setSelected([]); setMessage(''); }}>로그아웃</button>}
         </header>
         <h1>업로드 캘린더 카테고리</h1>

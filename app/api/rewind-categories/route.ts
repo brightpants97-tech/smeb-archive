@@ -1,17 +1,10 @@
-import { scrypt, timingSafeEqual } from 'node:crypto';
-import { Redis } from '@upstash/redis';
+import type { Redis } from '@upstash/redis';
+import { database, verifyPassword } from '@/app/lib/site-admin';
 import { VALID_YEARS, fetchYTVideos } from '@/app/lib/rewind-videos';
 
 const key = 'rewind:video-categories';
 const idPattern = /^[A-Za-z0-9_-]{11}$/;
 const failure = (error: string, status: number) => Response.json({ error }, { status });
-
-function database() {
-  const url = process.env.KV_REST_API_URL;
-  const token = process.env.KV_REST_API_TOKEN;
-  if (!url || !token) throw new Error('Missing KV configuration');
-  return new Redis({ url, token });
-}
 
 async function readCategories(db: Redis) {
   // Wrap labels in objects so numeric names survive Redis JSON decoding.
@@ -25,19 +18,6 @@ export async function GET() {
   } catch {
     return failure('카테고리를 불러오지 못했어요.', 503);
   }
-}
-
-async function verifyPassword(password: unknown): Promise<boolean> {
-  const stored = process.env.REWIND_ADMIN_PASSWORD_HASH;
-  if (typeof password !== 'string' || !password || password.length > 256 ||
-      !stored || !/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(stored)) return false;
-  const [salt, digest] = stored.split('.');
-  const expected = Buffer.from(digest, 'hex');
-  return new Promise(resolve => {
-    scrypt(password, Buffer.from(salt, 'hex'), expected.length,
-      { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 },
-      (error, derived) => resolve(!error && timingSafeEqual(derived, expected)));
-  });
 }
 
 export async function POST(request: Request) {

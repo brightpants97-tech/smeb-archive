@@ -1,4 +1,6 @@
 import { unstable_cache } from 'next/cache';
+import HomeBanner from './HomeBanner';
+import { getHomeBanner } from './lib/home-banner';
 import CalendarSection from './calendar-section';
 import ScrollObserver from './scroll-observer';
 import YoutubeSection from './youtube-modal';
@@ -119,7 +121,7 @@ export default async function Home() {
     } catch { return { isLive: false, title: '', viewers: 0, broadNo: '' }; }
   };
 
-  const [videos, soopData, notices, liveStatus] = await Promise.all([getYoutubeVideos(), getAllVods(), getNotices(), getLiveStatus()]);
+  const [videos, soopData, notices, liveStatus, banner] = await Promise.all([getYoutubeVideos(), getAllVods(), getNotices(), getLiveStatus(), getHomeBanner()]);
   const footerYear = new Date().getFullYear();
   const vods: any[] = soopData.vods || [];
   const today = new Date();
@@ -342,6 +344,8 @@ export default async function Home() {
           <span style={{fontSize:'0.9rem',color:'rgba(255,255,255,0.5)',lineHeight:1}}>↓</span>
         </div>
       </section>
+
+      {banner && <HomeBanner banner={banner} />}
 
       <section id="top3" className="sec-main mob-section" style={{padding:'48px clamp(1.5rem,5vw,3rem) 0'}}>
         <div style={{maxWidth:'1400px',margin:'0 auto',paddingBottom:'40px'}} className="fade-in-up">

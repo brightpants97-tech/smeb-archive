@@ -1,0 +1,178 @@
+'use client';
+
+import { useState } from 'react';
+import type { BannerDraft, BannerImage } from '@/app/lib/home-banner';
+import ui from '../rewind/editor.module.css';
+import styles from './banner.module.css';
+
+const empty: BannerDraft = { desktop: null, mobile: null, href: '', alt: '', visible: true };
+
+async function prepare(file: File, maxWidth: number): Promise<BannerImage> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
+    throw new Error('12MB 이하의 JPG, PNG, WebP 이미지를 선택해 주세요.');
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    if (bitmap.width < bitmap.height) throw new Error('가로형 배너 이미지를 선택해 주세요.');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('이미지를 처리할 수 없어요.');
+    for (const scale of [1, 0.8, 0.6, 0.4]) {
+      const width = canvas.width = Math.max(1, Math.round(Math.min(maxWidth, bitmap.width) * scale));
+      const height = canvas.height = Math.max(1, Math.round(width * bitmap.height / bitmap.width));
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      const src = canvas.toDataURL('image/webp', 0.93);
+      if (src.startsWith('data:image/') && src.length <= 1400000) return { src, width, height };
+    }
+    throw new Error('이미지 크기를 줄여서 다시 시도해 주세요.');
+  } finally {
+    bitmap.close();
+  }
+}
+
+export default function BannerEditor() {
+  const [password, setPassword] = useState('');
+  const [draft, setDraft] = useState<BannerDraft | null>(null);
+  const [saved, setSaved] = useState<BannerDraft | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [mobileView, setMobileView] = useState(false);
+  const preview = mobileView && draft?.mobile ? draft.mobile : draft?.desktop;
+  const status = !saved ? '등록 전' : saved.visible ? '공개 중' : '숨김';
+
+  function edit(change: Partial<BannerDraft>) {
+    if (draft) setDraft({ ...draft, ...change });
+    setMessage('');
+  }
+
+  function logout() {
+    setPassword('');
+    setSaved(null);
+    setDraft(null);
+    setMobileView(false);
+    setMessage('');
+  }
+
+  async function select(file: File, mobile: boolean) {
+    setBusy(true);
+    setMessage('이미지를 준비하고 있어요…');
+    try {
+      const image = await prepare(file, mobile ? 1500 : 2800);
+      edit(mobile ? { mobile: image } : { desktop: image });
+      setMobileView(mobile);
+    } catch (error) {
+      setMessage(error instanceof Error && !(error instanceof DOMException) ? error.message : '이미지를 읽지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function request(action: 'load' | 'save' | 'delete') {
+    if (busy) return;
+    if (action === 'delete' && !window.confirm('저장된 배너와 링크를 삭제할까요? 이 작업은 되돌릴 수 없어요.')) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const res = await fetch('/api/site/banner', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, password, banner: action === 'save' ? draft : undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401) logout();
+        setMessage(data.error || '다시 시도해 주세요.');
+        return;
+      }
+      const next = action === 'load' ? data.banner : action === 'save' ? draft : null;
+      setSaved(next);
+      setDraft(next ?? empty);
+      if (action === 'delete') { setMessage('배너를 삭제했어요.'); setMobileView(false); }
+      if (action === 'save') setMessage(draft?.visible ? '홈에 배너를 공개했어요.' : '배너를 숨긴 상태로 저장했어요.');
+    } catch {
+      setMessage('연결을 확인하고 다시 시도해 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className={ui.page}>
+      <div className={ui.wrap}>
+        <header className={ui.row} style={{ flexWrap: 'wrap' }}>
+          <a href="/" target="_blank" rel="noopener noreferrer">← 홈 보기</a>
+          <a href="/admin/rewind">리와인드 관리</a>
+          {draft && <button disabled={busy} onClick={logout}>로그아웃</button>}
+        </header>
+        <h1>홈 상단 배너</h1>
+        <p>홈 소개 아래, 유튜브 TOP 10 위에 표시돼요. 변경 사항은 저장 후 반영됩니다.</p>
+        {!draft ? (
+          <form className={ui.login} onSubmit={e => { e.preventDefault(); request('load'); }}>
+            <label htmlFor="banner-password">리와인드 관리자 비밀번호</label>
+            <input id="banner-password" type="password" autoComplete="current-password" required
+              value={password} disabled={busy} onChange={e => setPassword(e.target.value)} />
+            <button className={ui.primary} disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
+            <p role="status">{message}</p>
+          </form>
+        ) : (
+          <form onSubmit={e => { e.preventDefault(); request('save'); }}>
+            <fieldset className={styles.layout} disabled={busy}>
+              <section className={styles.card}>
+                <div className={ui.row}>
+                  <h2>미리보기</h2>
+                  <span className={styles.badge}>{status}</span>
+                </div>
+                <div className={styles.tabs}>
+                  {['PC', '모바일'].map((label, i) => (
+                    <button key={label} type="button" aria-pressed={mobileView === !!i}
+                      className={mobileView === !!i ? ui.primary : ''} onClick={() => setMobileView(!!i)}>{label}</button>
+                  ))}
+                </div>
+                <div className={styles.stage} style={{ maxWidth: mobileView ? 375 : '100%' }}>
+                  {preview ? <img src={preview.src} alt={draft.alt || '배너 미리보기'} /> :
+                    <p>기본 이미지를 선택하면 여기에 표시돼요.</p>}
+                </div>
+                {preview && <p>{preview.width} × {preview.height} px{mobileView && !draft.mobile && ' · 기본 이미지 사용'}</p>}
+                <p>권장 크기는 PC 1,920 × 320px, 모바일 900 × 360px입니다. 원본 비율을 유지하며 자동으로 최적화해요.</p>
+              </section>
+              <section className={styles.card}>
+                <h2>배너 설정</h2>
+                <p>JPG, PNG, WebP · 파일당 최대 12MB</p>
+                {(['desktop', 'mobile'] as const).map(key => (
+                  <div className={styles.field} key={key}>
+                    <label htmlFor={key}>{key === 'desktop' ? '기본 이미지' : '모바일 이미지 (선택)'}</label>
+                    <input id={key} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) select(file, key === 'mobile');
+                    }} />
+                    {draft[key] && <small>선택됨 · {draft[key].width} × {draft[key].height}px</small>}
+                    {key === 'mobile' && draft.mobile &&
+                      <button type="button" onClick={() => { edit({ mobile: null }); setMobileView(true); }}>모바일도 기본 이미지 사용</button>}
+                  </div>
+                ))}
+                <label className={styles.field}>배너 설명
+                  <input required maxLength={120} value={draft.alt} placeholder="예) 2026 연간결산 보러 가기"
+                    onChange={e => edit({ alt: e.target.value })} />
+                </label>
+                <label className={styles.field}>클릭 시 열릴 링크 (선택)
+                  <input type="url" maxLength={2048} placeholder="https://" value={draft.href}
+                    onChange={e => edit({ href: e.target.value })} />
+                </label>
+                <label className={styles.toggle}>
+                  <input type="checkbox" checked={draft.visible} onChange={e => edit({ visible: e.target.checked })} />
+                  홈에 공개
+                </label>
+                <div className={ui.row}>
+                  <button className={ui.primary} disabled={!draft.desktop || !draft.alt.trim() || draft === saved}>저장하기</button>
+                  {saved && <button type="button" onClick={() => request('delete')}>배너 삭제</button>}
+                </div>
+                <p role="status">{message}</p>
+              </section>
+            </fieldset>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}
