@@ -1,5 +1,6 @@
 'use client'; // build:1785597211
 import { useState, useEffect, useRef, Fragment } from 'react';
+import UploadGallery, { PAGE_SIZE } from './upload-gallery';
 import { getMilestone, MilestoneBadge, ViewCelebration } from './view-milestones';
 import type { Video, MonthData, RewindStats } from './page';
 
@@ -579,37 +580,29 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
   const visibleVideos = byViews
     ? [...(activeData?.topVideos ?? [])].sort((a, b) => b.views - a.views)
     : uploadsByDate;
-  const selectedVideo = selectedIndex === null ? null : visibleVideos[selectedIndex];
+  const pageStart = selectedIndex === null ? 0 : Math.floor(selectedIndex / PAGE_SIZE) * PAGE_SIZE;
   const activeIdx = activeMonth != null ? monthsWithVideos.indexOf(activeMonth) : -1;
   const nextMonth = activeIdx < 0 ? undefined : monthsWithVideos[activeIdx + 1];
   const previousMonth = monthsWithVideos[activeIdx - 1];
-  const firstVideo = selectedIndex === 0;
-  const lastVideo = selectedIndex === visibleVideos.length - 1;
-
-  function adjacentUploads(month: number | undefined) {
-    const uploads = monthlyData.find(data => data.month === month)?.topVideos ?? [];
-    return [...uploads].sort((a, b) => byViews ? b.views - a.views : Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
-  }
-
-  const previousUploads = firstVideo ? adjacentUploads(previousMonth) : [];
-  const previous = firstVideo ? previousUploads.at(-1) : visibleVideos[(selectedIndex ?? 0) - 1];
-  const next = lastVideo ? adjacentUploads(nextMonth)[0] : visibleVideos[(selectedIndex ?? -1) + 1];
+  const atStart = pageStart === 0;
+  const atEnd = pageStart + PAGE_SIZE >= visibleVideos.length;
   const goToMonth = (m: number, direction: 1 | -1) => { setDir(direction); setActiveMonth(m); };
   const goPrevMonth = () => { if (activeIdx > 0) goToMonth(monthsWithVideos[activeIdx - 1], -1); };
   const goNextMonth = () => { if (nextMonth !== undefined) goToMonth(nextMonth, 1); };
 
-  function stepVideo(offset: -1 | 1) {
-    if (offset === -1 && firstVideo && previousMonth !== undefined) {
+  function stepPage(direction: -1 | 1) {
+    if (direction === -1 && atStart) {
+      if (previousMonth === undefined) return;
+      const count = monthlyData.find(m => m.month === previousMonth)!.topVideos.length;
       goPrevMonth();
-      setSelectedIndex(previousUploads.length - 1);
-      return;
-    }
-    if (offset === 1 && lastVideo && nextMonth !== undefined) {
+      setSelectedIndex(count - 1);
+    } else if (direction === 1 && atEnd) {
+      if (nextMonth === undefined) return;
       goNextMonth();
       setSelectedIndex(0);
-      return;
+    } else {
+      setSelectedIndex(pageStart + direction * PAGE_SIZE);
     }
-    setSelectedIndex(index => index === null ? null : Math.max(0, Math.min(visibleVideos.length - 1, index + offset)));
   }
 
   return (
@@ -909,13 +902,12 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
           </div>
         )}
 
-        {selectedVideo && (
-          <VideoDetails video={selectedVideo} category={categories[selectedVideo.id]} onClose={() => setSelectedIndex(null)} onStep={stepVideo}
-            neighbors={{
-              previous, next,
-              previousMonth: firstVideo ? previousMonth : undefined,
-              nextMonth: lastVideo ? nextMonth : undefined,
-            }} />
+        {selectedIndex !== null && activeMonth !== null && (
+          <UploadGallery
+            videos={visibleVideos} categories={categories} start={pageStart} month={activeMonth}
+            previousMonth={previousMonth} nextMonth={nextMonth}
+            onStep={stepPage} onClose={() => setSelectedIndex(null)}
+          />
         )}
       </div>
     </section>
