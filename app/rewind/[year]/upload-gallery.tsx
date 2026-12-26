@@ -5,6 +5,14 @@ import styles from './upload-gallery.module.css';
 
 export const PAGE_SIZE = 3;
 
+export function GuestLabel({ channel }: { channel: string }) {
+  return (
+    <span className={styles.guest} title={'게스트 출연 · ' + channel}>
+      <b>게스트 출연</b> {channel}
+    </span>
+  );
+}
+
 type Props = {
   videos: Video[];
   categories: Record<string, string>;
@@ -79,10 +87,11 @@ export default function UploadGallery({
                   {milestone && <ViewCelebration tier={milestone} />}
                 </div>
                 <div className={styles.info}>
+                  {video.guestChannel && <GuestLabel channel={video.guestChannel} />}
                   <h3>{video.title}</h3>
                   <div className={styles.meta}>
                     <time dateTime={video.publishedAt}>{new Date(video.publishedAt).toLocaleDateString('ko-KR',
-                      { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+                      { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })}</time>
                     <span>조회수 <b>{video.views.toLocaleString('ko-KR')}회</b></span>
                   </div>
                   {milestone && <MilestoneBadge tier={milestone} />}

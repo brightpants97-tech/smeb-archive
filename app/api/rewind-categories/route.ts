@@ -1,6 +1,7 @@
 import type { Redis } from '@upstash/redis';
 import { database, verifyPassword } from '@/app/lib/site-admin';
 import { VALID_YEARS, fetchYTVideos } from '@/app/lib/rewind-videos';
+import { guestId, guestKey, lookupGuests, readGuests } from '@/app/lib/rewind-guests';
 
 const key = 'rewind:video-categories';
 const idPattern = /^[A-Za-z0-9_-]{11}$/;
@@ -12,9 +13,16 @@ async function readCategories(db: Redis) {
   return Object.fromEntries(Object.entries(entries ?? {}).map(([id, item]) => [id, item.label]));
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const year = Number(new URL(request.url).searchParams.get('year'));
+  const headers = { 'Cache-Control': 'no-store' };
   try {
-    return Response.json(await readCategories(database()), { headers: { 'Cache-Control': 'no-store' } });
+    const db = database();
+    if (!VALID_YEARS.includes(year)) return Response.json(await readCategories(db), { headers });
+    const [categories, guests] = await Promise.all([
+      readCategories(db), readGuests(db, year).catch(() => null),
+    ]);
+    return Response.json({ categories, guests }, { headers });
   } catch {
     return failure('카테고리를 불러오지 못했어요.', 503);
   }
@@ -29,9 +37,36 @@ export async function POST(request: Request) {
   try {
     const db = database();
     if (body.action === 'list') {
-      const [videos, categories] = await Promise.all([fetchYTVideos(body.year), readCategories(db)]);
-      if (!videos.length) return failure('영상 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 503);
+      const [uploads, categories, guests] = await Promise.all([
+        fetchYTVideos(body.year), readCategories(db), readGuests(db, body.year, true),
+      ]);
+      const own = new Set(uploads.map(video => video.id));
+      const videos = [...uploads, ...guests.filter(video => !own.has(video.id))];
       return Response.json({ videos, categories });
+    }
+    if (body.action === 'previewGuest' || body.action === 'addGuest') {
+      const id = guestId(body.url);
+      if (!id) return failure('유튜브 영상 링크를 확인해 주세요.', 400);
+      const result = await lookupGuests([id], true).catch(() => null);
+      if (!result) return failure('유튜브 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 503);
+      if (result.ownChannel) return failure('스맵 본채널 영상은 자동으로 등록돼요.', 400);
+      const video = result.videos[0];
+      if (!video) return failure('공개된 영상인지, 지원하는 리와인드 연도인지 확인해 주세요.', 400);
+      const year = Number(video.publishedAt.slice(0, 4));
+      const storage = guestKey(year);
+      const duplicate = body.action === 'addGuest'
+        ? !(await db.hsetnx(storage, id, video))
+        : await db.hexists(storage, id);
+      if (duplicate) return failure(year + '년 캘린더에 이미 등록된 게스트 영상이에요.', 409);
+      return Response.json({ video, year });
+    }
+    if (body.action === 'removeGuest') {
+      const storage = guestKey(body.year);
+      if (typeof body.id !== 'string' || !idPattern.test(body.id) || !(await db.hexists(storage, body.id))) {
+        return failure('등록된 게스트 영상을 찾을 수 없어요.', 404);
+      }
+      await db.multi().hdel(storage, body.id).hdel(key, body.id).exec();
+      return Response.json({ ok: true });
     }
     const { ids, label, action } = body;
     if (!Array.isArray(ids) || !ids.length || ids.length > 1000 ||

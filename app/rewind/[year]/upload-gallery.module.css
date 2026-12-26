@@ -103,3 +103,14 @@
   .info a { font-size: 13px; padding: 6px 10px; }
   .info [data-level] { font-size: 12px; padding: 3px 6px; gap: 4px; }
 }
+
+.guest {
+  display: block; max-width: 100%; margin-bottom: 5px; overflow: hidden;
+  white-space: nowrap; text-overflow: ellipsis; color: var(--rw-blue);
+  font-weight: 700; font-size: .79rem; line-height: 1.7;
+}
+.guest b {
+  display: inline-block; margin-right: 3px; border-radius: 5px; padding: 1px 6px;
+  font-weight: 800; color: #fff; background: #245586;
+}
+.info .guest { margin: 0; overflow-wrap: anywhere; white-space: normal; }

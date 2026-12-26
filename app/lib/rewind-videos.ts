@@ -3,6 +3,7 @@ export const VALID_YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
 export interface Video {
   id: string; title: string; thumbnail: string; largeThumbnail?: string;
   publishedAt: string; views: number;
+  guestChannel?: string;
 }
 
 export async function fetchYTVideos(year: number): Promise<Video[]> {

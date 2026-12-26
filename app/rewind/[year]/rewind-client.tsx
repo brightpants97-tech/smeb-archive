@@ -1,6 +1,6 @@
 'use client'; // build:1785597211
 import { useState, useEffect, useRef, Fragment } from 'react';
-import UploadGallery, { PAGE_SIZE } from './upload-gallery';
+import UploadGallery, { GuestLabel, PAGE_SIZE } from './upload-gallery';
 import { getMilestone, MilestoneBadge, ViewCelebration } from './view-milestones';
 import type { Video, MonthData, RewindStats } from './page';
 
@@ -539,15 +539,26 @@ function VideoDetails({ video, onClose, onStep, neighbors, category }: {
   );
 }
 
-function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year: number }) {
+function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: MonthData[]; year: number }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [guests, setGuests] = useState<Video[]>([]);
+  const [galleryGuests, setGalleryGuests] = useState<Video[]>([]);
+  // Keep the current three-video pages stable if the list refreshes while a dialog is open.
+  function openGallery(index: number) {
+    setGalleryGuests(guests);
+    setSelectedIndex(index);
+  }
   const [categories, setCategories] = useState<Record<string, string>>({});
   useEffect(() => {
     const controller = new AbortController();
     function refresh() {
-      fetch('/api/rewind-categories', { signal: controller.signal, cache: 'no-store' })
+      fetch('/api/rewind-categories?year=' + year, { signal: controller.signal, cache: 'no-store' })
         .then(res => res.ok ? res.json() : null)
-        .then(data => { if (data && !controller.signal.aborted) setCategories(data); })
+        .then(data => {
+          if (!data || controller.signal.aborted) return;
+          setCategories(data.categories ?? data);
+          if (Array.isArray(data.guests)) setGuests(data.guests);
+        })
         .catch(() => { /* The calendar still works when categories are unavailable. */ });
     }
     refresh();
@@ -556,10 +567,18 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
       controller.abort();
       window.removeEventListener('focus', refresh);
     };
-  }, []);
+  }, [year]);
 
+  // Only the calendar includes guest appearances. Channel totals and rankings use the original months.
+  const appearances = selectedIndex === null ? guests : galleryGuests;
+  const monthlyData = channelMonths.map(m => {
+    const extras = appearances.filter(v => v.publishedAt.startsWith(m.key) && !m.topVideos.some(own => own.id === v.id));
+    return { ...m, topVideos: [...m.topVideos, ...extras], guestCount: extras.length };
+  });
   const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
-  const [activeMonth, setActiveMonth] = useState<number | null>(monthsWithVideos[0] ?? null);
+  const [chosenMonth, setActiveMonth] = useState<number | null>(null);
+  const activeMonth = chosenMonth !== null && monthsWithVideos.includes(chosenMonth)
+    ? chosenMonth : monthsWithVideos[0] ?? null;
   const [dir, setDir] = useState<1 | -1>(1);
   // 1) 타임라인 제거 - 그리드(전체 보기) / 리스트(텍스트) 두 가지 보기 모드만 남김, 기본은 그리드
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
@@ -646,7 +665,7 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                 key={m.key}
                 disabled={!hasVideos} aria-pressed={isActive}
                 onClick={() => { setDir(activeMonth != null && m.month < activeMonth ? -1 : 1); setActiveMonth(m.month); }}
-                title={hasVideos ? `${m.ytCount}개 업로드` : '업로드 없음'}
+                title={hasVideos ? `${m.ytCount}개 업로드 · 게스트 ${m.guestCount}편` : '업로드 없음'}
                 style={{
                   minWidth: '46px', padding: '7px 10px', borderRadius: '8px',
                   background: isActive ? 'var(--rw-active)' : 'var(--rw-bg4)',
@@ -671,6 +690,7 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                 <span style={{ fontSize: '0.92rem', fontWeight: 700, color: ORANGE }}>
                   {MONTH_KO[activeData.month - 1]} · {activeData.ytCount}개 업로드
+                  {activeData.guestCount > 0 && <span style={{ color: 'var(--rw-blue)' }}> · 게스트 출연 {activeData.guestCount}편</span>}
                   {activeData.ytCount > activeData.topVideos.length && (
                     <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--rw-text3)', marginLeft: '6px' }}>
                       (조회수 상위 {activeData.topVideos.length}개 표시)
@@ -757,8 +777,8 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
               // 3) 같은 날짜는 같은 배지 색으로 - 등장 순서대로 고유 날짜에 색상을 순환 배정
               const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
               const dateKeyOf = (v: typeof sorted[number]) => {
-                const dd = new Date(v.publishedAt);
-                return `${dd.getMonth() + 1}/${dd.getDate()}`;
+                const dd = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
+                return `${dd.getUTCMonth() + 1}/${dd.getUTCDate()}`;
               };
               const uniqueDateKeys: string[] = [];
               for (const v of uploadsByDate) {
@@ -794,7 +814,7 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                         const ratio = v.views / maxV;
                         const t = tier(ratio);
                         const barPct = Math.max(4, Math.round(ratio * 100));
-                        const d = new Date(v.publishedAt);
+                        const d = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
                         const dKey = dateKeyOf(v);
                         const dColor = dKey === latestDateKey ? ORANGE : dateColorOf(v);
                         // 8) 날짜순 정렬일 땐 날짜가 더 중요한 정보이므로 좌상단(눈에 잘 띄는 자리)에,
@@ -809,7 +829,7 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                               // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
                               animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                             }}>
-                              <button type="button" className="calendar-card-trigger" aria-label={`${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => setSelectedIndex(i)} />
+                              <button type="button" className="calendar-card-trigger" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openGallery(i)} />
                               <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
                                 <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                                 {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
@@ -818,14 +838,14 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                                        같은 날짜는 같은 색, 가장 최근 날짜는 오렌지 + 펄스로 강조 */}
                                 <span
                                   className={`date-badge${isLatestDate ? ' badge-latest' : ''}`}
-                                  title={`${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} (${WEEKDAY_KO[d.getDay()]})`}
+                                  title={`${d.getUTCFullYear()}. ${d.getUTCMonth() + 1}. ${d.getUTCDate()} (${WEEKDAY_KO[d.getUTCDay()]})`}
                                   style={{
                                     position: 'absolute', left: '6px', [dateBadgeTop ? 'top' : 'bottom']: '6px',
                                     background: '#151515', border: `1.5px solid ${dColor}`, color: dColor,
                                     fontSize: '0.72rem', fontWeight: 600, padding: '2px 7px', borderRadius: '5px',
                                     boxShadow: '0 2px 6px rgba(0,0,0,0.5)', transition: 'transform 0.15s',
                                   } as React.CSSProperties}
-                                >{d.getMonth() + 1}/{d.getDate()} {WEEKDAY_KO[d.getDay()]}</span>
+                                >{d.getUTCMonth() + 1}/{d.getUTCDate()} {WEEKDAY_KO[d.getUTCDay()]}</span>
                                 {/* 업로드 순번 배지 */}
                                 <span style={{
                                   position: 'absolute', left: '6px', [dateBadgeTop ? 'bottom' : 'top']: '6px', background: 'rgba(0,0,0,0.6)',
@@ -839,6 +859,7 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                               </div>
                               <div style={{ padding: '9px 10px 10px' }}>
                                 {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
+                                {v.guestChannel && <GuestLabel channel={v.guestChannel} />}
                                 <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', lineHeight: 1.4, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
                                 {/* 8) 인기도 바 - 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */}
                                 <div style={{ marginTop: '8px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
@@ -860,8 +881,8 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
               const listSorted = visibleVideos;
               const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
               const dateKeyOf = (v: typeof listSorted[number]) => {
-                const dd = new Date(v.publishedAt);
-                return `${dd.getMonth() + 1}/${dd.getDate()}`;
+                const dd = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
+                return `${dd.getUTCMonth() + 1}/${dd.getUTCDate()}`;
               };
               const uniqueDateKeys: string[] = [];
               for (const v of listSorted) {
@@ -879,9 +900,9 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                     const maxV = Math.max(...activeData.topVideos.map(x => x.views), 1);
                     const t = tier(v.views / maxV);
                     const dColor = dateColorOf(v);
-                    const d = new Date(v.publishedAt);
+                    const d = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
                     return (
-                      <button type="button" key={v.id} onClick={() => setSelectedIndex(i)} aria-haspopup="dialog" aria-label={`${v.title} 영상 정보`} style={{
+                      <button type="button" key={v.id} onClick={() => openGallery(i)} aria-haspopup="dialog" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} style={{
                         border: 0, font: 'inherit', textAlign: 'left',
                         display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 10px', borderRadius: '8px',
                         cursor: 'pointer', borderLeft: `3px solid ${t.dot}`, background: 'var(--rw-card)',
@@ -890,8 +911,10 @@ function UploadCalendar({ monthlyData, year }: { monthlyData: MonthData[]; year:
                           flexShrink: 0, fontSize: '0.66rem', fontWeight: 600, color: dColor,
                           background: '#151515', border: `1px solid ${dColor}`, borderRadius: '100px',
                           padding: '2px 8px', textAlign: 'center' as const,
-                        }}>{d.getMonth() + 1}/{d.getDate()}</span>
-                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>{v.title}</span>
+                        }}>{d.getUTCMonth() + 1}/{d.getUTCDate()}</span>
+                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
+                          {v.guestChannel && <GuestLabel channel={v.guestChannel} />}{v.title}
+                        </span>
                         <span title={`${v.views.toLocaleString('ko-KR')}회`} style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--rw-text2)', flexShrink: 0 }}>👁 {fmt(v.views)}</span>
                       </button>
                     );
