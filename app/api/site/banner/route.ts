@@ -76,7 +76,8 @@ export async function POST(request: Request) {
     }
     if (body.action !== 'save') return failure('요청을 확인해 주세요.', 400);
     const { desktop, mobile, alt, href, visible } = body.banner ?? {};
-    const bundled = slot === 2 && (desktop?.src === championsSrc || desktop?.src === '/sll-champions-v1.webp') &&
+    const bundled = slot === 2 && (desktop?.src === championsSrc || desktop?.src === '/sll-champions-v1.webp' ||
+      desktop?.src === '/sll-champions-v1.webp?v=2') &&
       desktop.width === champions.desktop.width && desktop.height === champions.desktop.height;
     if ((!bundled && !validImage(desktop)) || (mobile !== null && !validImage(mobile)) || typeof visible !== 'boolean') {
       return failure('배너 이미지를 다시 선택해 주세요.', 400);
