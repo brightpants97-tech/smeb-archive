@@ -45,6 +45,8 @@ export async function POST(request: Request) {
       return Response.json({ videos, categories });
     }
     if (body.action === 'previewGuest' || body.action === 'addGuest') {
+      const label = body.label === undefined ? '' : body.label;
+      if (typeof label !== 'string' || label.length > 40) return failure('카테고리 이름은 40자까지 입력해 주세요.', 400);
       const id = guestId(body.url);
       if (!id) return failure('유튜브 영상 링크를 확인해 주세요.', 400);
       const result = await lookupGuests([id], true).catch(() => null);
@@ -54,11 +56,39 @@ export async function POST(request: Request) {
       if (!video) return failure('공개된 영상인지, 지원하는 리와인드 연도인지 확인해 주세요.', 400);
       const year = Number(video.publishedAt.slice(0, 4));
       const storage = guestKey(year);
-      const duplicate = body.action === 'addGuest'
-        ? !(await db.hsetnx(storage, id, video))
-        : await db.hexists(storage, id);
-      if (duplicate) return failure(year + '년 캘린더에 이미 등록된 게스트 영상이에요.', 409);
+      if (body.action === 'previewGuest') {
+        const registered = Boolean(await db.hexists(storage, id));
+        const category = registered ? await db.hget<{ label: string }>(key, id) : null;
+        return Response.json({ video, year, registered, category: category?.label ?? '' });
+      }
+      // Keep the duplicate check and both writes together so concurrent submissions can't relabel a guest.
+      const name = label.trim();
+      const added = name
+        ? await db.eval(`
+            if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 1 then return 0 end
+            redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+            redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
+            return 1
+          `, [storage, key], [id, JSON.stringify(video), JSON.stringify({ label: name })])
+        : await db.hsetnx(storage, id, video);
+      if (!added) return failure(year + '년 캘린더에 이미 등록된 게스트 영상이에요.', 409);
       return Response.json({ video, year });
+    }
+    if (body.action === 'labelGuest') {
+      const { id, label, previous } = body;
+      if (typeof id !== 'string' || !idPattern.test(id) || typeof previous !== 'string' ||
+          typeof label !== 'string' || !label.trim() || label.length > 40) {
+        return failure('영상과 카테고리 이름을 확인해 주세요.', 400);
+      }
+      const updated = await db.eval(`
+        if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 0 then return 0 end
+        local current = redis.call('HGET', KEYS[2], ARGV[1])
+        if (current and cjson.decode(current).label or '') ~= ARGV[2] then return 0 end
+        redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
+        return 1
+      `, [guestKey(body.year), key], [id, previous, JSON.stringify({ label: label.trim() })]);
+      if (!updated) return failure('영상 정보가 변경됐어요. 다시 확인해 주세요.', 409);
+      return Response.json({ ok: true });
     }
     if (body.action === 'removeGuest') {
       const storage = guestKey(body.year);

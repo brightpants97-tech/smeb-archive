@@ -1,10 +1,136 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Video } from '@/app/lib/rewind-videos';
 import styles from './editor.module.css';
 
 type Library = { videos: Video[]; categories: Record<string, string> };
+
+type GuestPreview = { video: Video; year: number; registered: boolean; category: string };
+
+function GuestForm({ year, password, busy, setBusy, onSaved, onUnauthorized }: {
+  year: number;
+  password: string;
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+  onSaved: (video: Video, uploadedYear: number, category: string) => void;
+  onUnauthorized: (error: string) => void;
+}) {
+  const link = useRef<HTMLInputElement>(null);
+  const [url, setUrl] = useState('');
+  const [category, setCategory] = useState('');
+  const [keep, setKeep] = useState(false);
+  const [preview, setPreview] = useState<GuestPreview | null>(null);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const name = category.trim();
+  const checking = !!url.trim() && !preview && !error;
+
+  useEffect(() => {
+    if (!url.trim()) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/rewind-categories', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'previewGuest', password, year, url }),
+          signal: controller.signal,
+        });
+        const data = await res.json();
+        if (controller.signal.aborted) return;
+        if (res.status === 401) return onUnauthorized(data.error);
+        if (!res.ok) return setError(data.error || '영상 링크를 확인해 주세요.');
+        setPreview(data);
+      } catch {
+        if (!controller.signal.aborted) setError('영상 정보를 불러오지 못했어요. 다시 시도해 주세요.');
+      }
+    }, 300);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [url, year, password, retry, onUnauthorized]);
+
+  const canSave = preview && (!preview.registered || (!!name && preview.category !== name));
+  async function save() {
+    if (busy || !preview || !canSave) return;
+    if (preview.registered && preview.category &&
+        !window.confirm(`기존 카테고리를 ‘${preview.category}’에서 ‘${name}’으로 바꿀까요?`)) return;
+    setBusy(true);
+    setSaving(true);
+    setError('');
+    try {
+      const res = await fetch('/api/rewind-categories', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(preview.registered
+          ? { action: 'labelGuest', password, year: preview.year, id: preview.video.id, label: name, previous: preview.category }
+          : { action: 'addGuest', password, year, url, label: name }),
+      });
+      const data = await res.json();
+      if (res.status === 401) return onUnauthorized(data.error);
+      if (!res.ok) {
+        if (res.status === 409) {
+          setPreview(null);
+          setRetry(n => n + 1);
+        } else setError(data.error || '저장하지 못했어요. 다시 시도해 주세요.');
+        return;
+      }
+      const { video, year: uploadedYear } = preview.registered ? preview : data;
+      onSaved(video, uploadedYear, name);
+      setSuccess(`${video.publishedAt.slice(0, 10)} · ${video.title}${name ? ' · ' + name : ''} — ${preview.registered ? '카테고리 저장 완료' : '캘린더 등록 완료'}`);
+      setUrl('');
+      setPreview(null);
+      if (!keep) setCategory('');
+      window.requestAnimationFrame(() => link.current?.focus());
+    } catch {
+      setError('저장 결과를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+    } finally {
+      setSaving(false);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className={styles.guestBox} onSubmit={e => { e.preventDefault(); void save(); }}>
+      <h2>게스트 출연 영상 등록</h2>
+      <p>링크를 붙여넣으면 영상이 자동으로 표시돼요. 카테고리까지 한 번에 저장할 수 있어요.</p>
+      <div className={styles.quickFields}>
+        <label htmlFor="guest-link">유튜브 링크
+          <input ref={link} id="guest-link" placeholder="다른 채널의 공개 영상 링크 붙여넣기" required maxLength={2048}
+            value={url} disabled={busy} autoComplete="off" onChange={e => {
+              setUrl(e.target.value); setPreview(null); setError(''); setSuccess('');
+            }} />
+        </label>
+        <label htmlFor="guest-category">카테고리 (선택)
+          <input id="guest-category" list="categories" placeholder="기존 카테고리 선택 또는 직접 입력"
+            type="search" value={category} maxLength={40} disabled={busy} onChange={e => setCategory(e.target.value)} />
+        </label>
+        <button type="submit" className={styles.primary} disabled={busy || !canSave}>
+          {saving ? '저장 중…' : checking ? '영상 확인 중…' : preview?.registered ? '카테고리 저장' : name ? '영상과 카테고리 등록' : '캘린더에 등록'}
+        </button>
+      </div>
+      <label className={styles.keepCategory}>
+        <input type="checkbox" checked={keep} disabled={busy} onChange={e => setKeep(e.target.checked)} />
+        다음 영상에도 카테고리 유지
+      </label>
+      {preview && (
+        <div className={styles.guestPreview}>
+          <img src={preview.video.thumbnail} alt="" />
+          <div>
+            <p>{preview.video.publishedAt.slice(0, 10)} · {preview.video.guestChannel} · 조회수 {preview.video.views.toLocaleString('ko-KR')}회</p>
+            <a href={'https://www.youtube.com/watch?v=' + preview.video.id} target="_blank" rel="noopener noreferrer">{preview.video.title} ↗</a>
+            {preview.registered && <p>이미 등록된 영상이에요. 현재 카테고리 · {preview.category || '미지정'}</p>}
+          </div>
+        </div>
+      )}
+      {error && <div className={styles.row}>
+        <p role="alert">{error}</p>
+        {!preview && <button type="button" disabled={busy} onClick={() => { setError(''); setRetry(n => n + 1); }}>다시 확인</button>}
+      </div>}
+      <p role="status">{success}</p>
+      <small>한국 시간 기준 업로드 날짜에 등록되며, 본채널 통계와 TOP 10에서는 제외돼요.</small>
+    </form>
+  );
+}
 
 export default function CategoryEditor({ years }: { years: number[] }) {
   const [year, setYear] = useState(years[0]);
@@ -16,9 +142,6 @@ export default function CategoryEditor({ years }: { years: number[] }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [guestUrl, setGuestUrl] = useState('');
-  const [guestPreview, setGuestPreview] = useState<Video | null>(null);
-  const [guestMessage, setGuestMessage] = useState('');
   const [guestsOnly, setGuestsOnly] = useState(false);
   const categories = library?.categories ?? {};
   const names = [...new Set(Object.values(categories))].sort((a, b) => a.localeCompare(b, 'ko'));
@@ -29,53 +152,40 @@ export default function CategoryEditor({ years }: { years: number[] }) {
   const preview = library?.videos.find(v => selected.includes(v.id));
   const allChecked = results.length > 0 && results.every(v => selected.includes(v.id));
 
-  function resetGuest() {
-    setGuestUrl('');
-    setGuestPreview(null);
-    setGuestMessage('');
-    setGuestsOnly(false);
+  const onUnauthorized = useCallback((error: string) => {
+    setLibrary(null); setPassword(''); setSelected([]); setGuestsOnly(false); setMessage(error);
+  }, []);
+
+  function saveToLibrary(video: Video, uploadedYear: number, category: string) {
+    setLibrary(current => {
+      if (!current) return current;
+      const videos = uploadedYear === year && !current.videos.some(v => v.id === video.id)
+        ? [...current.videos, video].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt))
+        : current.videos;
+      return { videos, categories: category ? { ...current.categories, [video.id]: category } : current.categories };
+    });
   }
 
-  async function guestAction(action: 'previewGuest' | 'addGuest' | 'removeGuest', target?: Video) {
+  async function removeGuest(target: Video) {
     if (busy || !library) return;
-    if (target && !window.confirm('‘' + target.title + '’의 게스트 등록과 카테고리를 삭제할까요? 유튜브 원본은 유지됩니다.')) return;
+    if (!window.confirm('‘' + target.title + '’의 게스트 등록과 카테고리를 삭제할까요? 유튜브 원본은 유지됩니다.')) return;
     setBusy(true);
-    setGuestMessage('');
     setMessage('');
     try {
       const res = await fetch('/api/rewind-categories', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, password, year, url: guestUrl, id: target?.id }),
+        body: JSON.stringify({ action: 'removeGuest', password, year, id: target.id }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        if (res.status === 401) {
-          resetGuest(); setLibrary(null); setPassword(''); setMessage(data.error);
-        } else setGuestMessage(data.error || '다시 시도해 주세요.');
-        return;
-      }
-      if (action === 'previewGuest') {
-        setGuestPreview(data.video);
-      } else if (action === 'addGuest') {
-        const video: Video = data.video;
-        setGuestUrl('');
-        setGuestPreview(null);
-        if (data.year === year) {
-          const videos = [...library.videos, video].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
-          setLibrary({ ...library, videos });
-          setMonth(''); setQuery('');
-        }
-        setGuestMessage(video.publishedAt.slice(0, 10) + ' · ' + video.guestChannel + ' 영상을 등록했어요.' +
-          (data.year === year ? '' : ' 연도에서 ' + data.year + '년을 선택하면 확인할 수 있어요.'));
-      } else if (target) {
-        const next = { ...categories };
-        delete next[target.id];
-        setLibrary({ videos: library.videos.filter(v => v.id !== target.id), categories: next });
-        setSelected(ids => ids.filter(id => id !== target.id));
-        setGuestMessage('게스트 등록을 삭제했어요.');
-      }
+      if (res.status === 401) return onUnauthorized(data.error);
+      if (!res.ok) return setMessage(data.error || '다시 시도해 주세요.');
+      const next = { ...categories };
+      delete next[target.id];
+      setLibrary({ videos: library.videos.filter(v => v.id !== target.id), categories: next });
+      setSelected(ids => ids.filter(id => id !== target.id));
+      setMessage('게스트 등록을 삭제했어요.');
     } catch {
-      setGuestMessage('연결을 확인하고 다시 시도해 주세요.');
+      setMessage('연결을 확인하고 다시 시도해 주세요.');
     } finally {
       setBusy(false);
     }
@@ -100,7 +210,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 401) { resetGuest(); setLibrary(null); setPassword(''); }
+        if (res.status === 401) return onUnauthorized(data.error);
         setMessage(data.error || '다시 시도해 주세요.');
         return;
       }
@@ -109,7 +219,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
         videos.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
         setLibrary({ videos, categories });
         setYear(targetYear);
-        resetGuest();
+        setGuestsOnly(false);
         setMonth('');
         setQuery('');
         setLabel('');
@@ -136,7 +246,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
         <header className={styles.row} style={{ flexWrap: 'wrap' }}>
           <a href={`/rewind/${year}`} target="_blank" rel="noopener noreferrer">← {year} 리와인드 보기</a>
           <a href="/admin/banner">홈 배너 관리 →</a>
-          {library && <button disabled={busy} onClick={() => { resetGuest(); setLibrary(null); setPassword(''); setSelected([]); setMessage(''); }}>로그아웃</button>}
+          {library && <button disabled={busy} onClick={() => { setGuestsOnly(false); setLibrary(null); setPassword(''); setSelected([]); setMessage(''); }}>로그아웃</button>}
         </header>
         <h1>업로드 캘린더 관리</h1>
         <p>게스트 출연 영상을 등록하고 영상별로 썸네일 위에 표시할 카테고리를 설정할 수 있어요.</p>
@@ -150,30 +260,8 @@ export default function CategoryEditor({ years }: { years: number[] }) {
           </form>
         ) : (
           <>
-          <form className={styles.guestBox} onSubmit={e => {
-            e.preventDefault();
-            guestAction(guestPreview ? 'addGuest' : 'previewGuest');
-          }}>
-            <label htmlFor="guest-link">게스트 출연 영상 등록</label>
-            <p>다른 채널의 공개 영상 링크를 넣어 주세요. 한국 시간 기준 업로드 날짜에 자동으로 들어가며, 본채널 통계와 TOP 10에는 포함되지 않아요.</p>
-            <div className={styles.filters}>
-              <input id="guest-link" placeholder="유튜브 영상 링크 붙여넣기" required maxLength={2048}
-                value={guestUrl} disabled={busy} onChange={e => { setGuestUrl(e.target.value); setGuestPreview(null); setGuestMessage(''); }} />
-              <button type="submit" className={styles.primary} disabled={busy || !guestUrl.trim()}>
-                {guestPreview ? '캘린더에 등록' : '영상 확인'}
-              </button>
-            </div>
-            {guestPreview && (
-              <div className={styles.guestPreview}>
-                <img src={guestPreview.thumbnail} alt="" />
-                <div>
-                  <p>{guestPreview.publishedAt.slice(0, 10)} · {guestPreview.guestChannel} · 조회수 {guestPreview.views.toLocaleString('ko-KR')}회</p>
-                  <a href={'https://www.youtube.com/watch?v=' + guestPreview.id} target="_blank" rel="noopener noreferrer">{guestPreview.title} ↗</a>
-                </div>
-              </div>
-            )}
-            <p role="status">{guestMessage}</p>
-          </form>
+          <GuestForm key={year} year={year} password={password} busy={busy} setBusy={setBusy}
+            onSaved={saveToLibrary} onUnauthorized={onUnauthorized} />
           <fieldset disabled={busy} className={styles.layout}>
             <aside className={styles.panel}>
               <div className={styles.row}>
@@ -233,7 +321,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
                     <img src={v.thumbnail} alt="" loading="lazy" />
                     <span>{v.guestChannel && <small><b>게스트 출연</b> {v.guestChannel}</small>}<small>{v.publishedAt.slice(0, 10)} {categories[v.id] && <b>{categories[v.id]}</b>}</small>{v.title}</span>
                   </label>
-                  {v.guestChannel && <button type="button" className={styles.deleteGuest} onClick={() => guestAction('removeGuest', v)}
+                  {v.guestChannel && <button type="button" className={styles.deleteGuest} onClick={() => removeGuest(v)}
                     aria-label={v.title + ' 게스트 등록 삭제'}>등록 삭제</button>}
                   <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer"
                     aria-label={`${v.title} 유튜브에서 보기 (새 탭)`} title="유튜브에서 보기 (새 탭)">

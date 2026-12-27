@@ -57,10 +57,24 @@
 }
 
 .guestBox {
-  display: grid; gap: 10px; margin-top: 22px; padding: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 22px; padding: 20px;
   background: white; border: 1px solid #d6d0c7; border-radius: 16px;
 }
-.guestBox label { font-weight: 800; font-size: 19px; }
+.guestBox h2 { font-weight: 800; font-size: 20px; margin: 0; }
+.guestBox small { color: #62574f; line-height: 1.5; }
+.guestBox p[role=status] { overflow-wrap: anywhere; color: #17623a; }
+.guestBox p[role=alert] { color: #96291c; }
+.quickFields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(255px, 1fr) auto; align-items: end; gap: 12px; }
+.quickFields label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
+.quickFields label input { width: 100%; box-sizing: border-box; font-size: 16px; font-weight: 500; }
+.page .quickFields button { min-width: 178px; }
+.keepCategory { display: flex; align-items: center; gap: 8px; width: fit-content; font-size: 14px; font-weight: 650; cursor: pointer; }
+.guestPreview { background: #faf6ef; border-radius: 10px; padding: 12px; }
+@media (max-width: 820px) {
+  .quickFields { grid-template-columns: minmax(0, 1fr); }
+  .guestBox { padding: 15px; }
+  .guestPreview img { flex: none; }
+}
 .guestBox p:empty { display: none; }
 .guestPreview, .guestFilter { display: flex; align-items: center; gap: 12px; }
 .guestPreview { overflow-wrap: anywhere; }
