@@ -161,7 +161,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
   }, [loggedIn, busy]);
 
   const categories = library?.categories ?? {};
-  const names = [...new Set(Object.values(categories))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const names = [...new Set(Object.values(categories).filter(name => name.length <= 40))].sort((a, b) => a.localeCompare(b, 'ko'));
   const results = (library?.videos ?? []).filter(v =>
     (!guestsOnly || v.guestChannel) && (!month || v.publishedAt.slice(5, 7) === month) &&
     [v.title, v.guestChannel ?? '', categories[v.id] ?? ''].some(text => text.toLowerCase().includes(query.trim().toLowerCase()))

@@ -56,9 +56,11 @@ export async function POST(request: Request) {
       await db.multi().hdel(manualKey(year), id).hdel(imageKey, id).hdel(categoryKey, id).exec();
       return Response.json({ ok: true });
     }
-    const { title, date, label = '', channel = '', link = '' } = input;
-    if (!validText(title, 200) || !title.trim() || !validText(channel, 80) || !validText(label, 40)) {
-      return fail('제목은 1~200자, 채널명은 80자, 카테고리는 40자까지 입력해 주세요.');
+    const { title, date, channel = '', link = '' } = input;
+    const useTitle = !old || input.useTitle === true;
+    const label = useTitle ? title : (input.label ?? '');
+    if (!validText(title, 200) || !title.trim() || !validText(channel, 80) || !validText(label, useTitle ? 200 : 40)) {
+      return fail('제목은 1~200자, 채널명은 80자, 별도 카테고리는 40자까지 입력해 주세요.');
     }
     const targetYear = Number(String(date).slice(0, 4));
     if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
     if (label.trim()) tx.hset(categoryKey, { [entryId]: { label: label.trim() } });
     else if (old) tx.hdel(categoryKey, entryId);
     await tx.exec();
-    return Response.json({ video, year: targetYear });
+    return Response.json({ video, year: targetYear, label: label.trim() });
   } catch {
     return fail('저장하지 못했어요. 잠시 후 다시 시도해 주세요.', 503);
   }
