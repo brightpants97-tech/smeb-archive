@@ -625,9 +625,10 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
   }
 
   return (
-    <section style={{ padding: 'clamp(48px,8vw,80px) clamp(1.5rem,5vw,5rem)', borderTop: '1px solid var(--rw-border)', background: 'var(--rw-bg3)' }}>
+    <section style={{ padding: 'clamp(18px, 3vh, 32px) clamp(12px, 4vw, 64px) 40px', borderTop: '1px solid var(--rw-border)', background: 'var(--rw-bg3)' }}>
       <div style={{ maxWidth: '1440px', margin: '0 auto' }}>
         <style>{`
+          .rw-calendar { --inset: clamp(10px, 2vw, 28px); }
           .calendar-card-trigger { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
           .calendar-card-trigger:focus-visible { outline: 3px solid #EB701A; outline-offset: -3px; }
           .tl-card { transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1); cursor: pointer; position: relative; }
@@ -647,47 +648,43 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
           .badge-latest { animation: badgePulse 1.8s ease-out infinite; }
         `}</style>
 
-        {/* 헤더 */}
-        <div style={{ marginBottom: '20px' }}>
-          <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: 'var(--rw-accent)', marginBottom: '8px' }}>Upload Calendar</p>
-          <h2 style={{ fontSize: 'clamp(1.6rem,3.5vw,2.6rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1, marginBottom: '6px' }}>
+        <div className="rw-calendar-heading">
+          <h2 style={{ fontSize: 'clamp(1.45rem, 2.55vw, 2.15rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.25 }}>
             {year}년 <em style={{ color: 'var(--rw-accent)', fontStyle: 'italic' }}>업로드 캘린더</em>
           </h2>
-        </div>
-
-        {/* 1~12월 버튼 - 원하는 달로 바로 이동 */}
-        <div style={{ display: 'flex', flexWrap: 'wrap' as const, gap: '6px', marginBottom: '20px' }}>
-          {monthlyData.map(m => {
-            const hasVideos = m.topVideos.length > 0;
-            const isActive = activeMonth === m.month;
-            return (
-              <button
-                key={m.key}
-                disabled={!hasVideos} aria-pressed={isActive}
-                onClick={() => { setDir(activeMonth != null && m.month < activeMonth ? -1 : 1); setActiveMonth(m.month); }}
-                title={hasVideos ? `${m.ytCount}개 업로드 · 게스트 ${m.guestCount}편` : '업로드 없음'}
-                style={{
-                  minWidth: '46px', padding: '7px 10px', borderRadius: '8px',
-                  background: isActive ? 'var(--rw-active)' : 'var(--rw-bg4)',
-                  border: `1px solid ${isActive ? 'var(--rw-active)' : 'var(--rw-border2)'}`,
-                  color: isActive ? 'var(--rw-on-active)' : hasVideos ? 'var(--rw-text2)' : 'var(--rw-text4)',
-                  fontWeight: isActive ? 800 : 600, fontSize: '0.78rem', fontFamily: 'inherit',
-                  cursor: hasVideos ? 'pointer' : 'default',
-                  opacity: hasVideos ? 1 : 0.4,
-                  transition: 'background 0.15s, color 0.15s, border 0.15s',
-                }}
-              >{m.month}월</button>
-            );
-          })}
+          <div className="rw-month-tabs">
+            {monthlyData.map(m => {
+              const hasVideos = m.topVideos.length > 0;
+              const isActive = activeMonth === m.month;
+              return (
+                <button
+                  key={m.key}
+                  disabled={!hasVideos} aria-pressed={isActive}
+                  onClick={() => { setDir(activeMonth != null && m.month < activeMonth ? -1 : 1); setActiveMonth(m.month); }}
+                  title={hasVideos ? `${m.ytCount}개 업로드 · 게스트 ${m.guestCount}편` : '업로드 없음'}
+                  style={{
+                    minWidth: '46px', padding: '7px 10px', borderRadius: '8px',
+                    background: isActive ? 'var(--rw-active)' : 'var(--rw-bg4)',
+                    border: `1px solid ${isActive ? 'var(--rw-active)' : 'var(--rw-border2)'}`,
+                    color: isActive ? 'var(--rw-on-active)' : hasVideos ? 'var(--rw-text2)' : 'var(--rw-text4)',
+                    fontWeight: isActive ? 800 : 600, fontSize: '0.78rem', fontFamily: 'inherit',
+                    cursor: hasVideos ? 'pointer' : 'default',
+                    opacity: hasVideos ? 1 : 0.4,
+                    transition: 'background 0.15s, color 0.15s, border 0.15s',
+                  }}
+                >{m.month}월</button>
+              );
+            })}
+          </div>
         </div>
 
         {/* 타임라인 */}
         {activeData && (
-          <div key={activeMonth} className={dir === 1 ? 'cal-slide-next' : 'cal-slide-prev'} style={{ background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '20px', padding: '20px 0 24px' }}>
+          <div key={activeMonth} className={dir === 1 ? 'cal-slide-next' : 'cal-slide-prev'} style={{ background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '20px', padding: '14px 0 18px' }}>
 
             {/* 헤더 */}
-            <div style={{ padding: '0 28px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div className="rw-month-header">
+              <div className="rw-month-caption">
                 <span style={{ fontSize: '0.92rem', fontWeight: 700, color: ORANGE }}>
                   {MONTH_KO[activeData.month - 1]} · {activeData.ytCount}개 업로드
                   {activeData.guestCount > 0 && <span style={{ color: 'var(--rw-blue)' }}> · 게스트 출연 {activeData.guestCount}편</span>}
@@ -723,7 +720,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                   ))}
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="rw-month-controls">
                 {/* 10) 아래 타임라인 안쪽 스크롤 화살표(원형, 영상 단위 이동)와 헷갈리지 않도록,
                        이 달 단위 이동 버튼은 텍스트 라벨이 있는 알약 모양으로 구분 */}
                 <button
@@ -789,7 +786,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
               // 5) 가장 최근 날짜는 배지를 브랜드 오렌지로 강조
               const latestDateKey = uniqueDateKeys[uniqueDateKeys.length - 1];
               return (
-                <div style={{ padding: '4px 28px 8px' }}>
+                <div style={{ padding: '0 var(--inset) 8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' as const, gap: '8px', marginBottom: '14px' }}>
                     <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--rw-text3)' }}>
                       {sortMode === 'date' ? '📅 업로드 날짜순으로 배치했어요 (오래된 순)' : '🔥 조회수 높은 순으로 배치했어요'}
@@ -806,10 +803,8 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                       ))}
                     </div>
                   </div>
-                  {/* 한 줄에 항상 4개씩 고정 - 날짜별로 줄바꿈을 강제하지 않아 스크롤 길이를 줄이고,
-                         같은 날짜인지는 카드 왼쪽 색 바 + 카드 안 날짜/요일 표기로 충분히 구분되게 함 */}
                   <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
+                    <div className="rw-upload-grid">
                       {sorted.map((v, i) => {
                         const ratio = v.views / maxV;
                         const t = tier(ratio);
@@ -993,7 +988,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
   };
 
   return (
-    <div data-rw={lightMode ? 'light' : 'dark'} style={{ background: 'var(--rw-bg)', color: 'var(--rw-text)', minHeight: '100vh', overflowX: 'hidden', transition: 'background 0.3s, color 0.3s' }}>
+    <div data-rw={lightMode ? 'light' : 'dark'} style={{ background: 'var(--rw-bg)', color: 'var(--rw-text)', minHeight: '100vh', overflowX: 'clip', transition: 'background 0.3s, color 0.3s' }}>
       <style>{`
         [data-rw] { font-family: 'Paperlogy', system-ui, sans-serif; font-weight: 400; }
         [data-rw] :where(button, input, select, textarea, dialog, svg text) { font-family: inherit; }
@@ -1086,25 +1081,77 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         .calendar-details-actions a { background: var(--rw-active); color: var(--rw-on-active); text-decoration: none; }
         .calendar-details-actions button { background: var(--rw-bg4); color: var(--rw-text); border: 1px solid var(--rw-border2); }
         @keyframes rwFadeUp   { from { opacity:0; transform:translateY(28px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes rwScale    { from { opacity:0; transform:scale(0.82); } to { opacity:1; transform:scale(1); } }
-        @keyframes rwGlow     { 0%,100%{filter:drop-shadow(0 0 32px rgba(255,255,255,0.5)) drop-shadow(0 0 70px rgba(255,210,140,0.4));} 50%{filter:drop-shadow(0 0 60px rgba(255,255,255,0.9)) drop-shadow(0 0 120px rgba(255,210,140,0.65));} }
-        @keyframes rwBounce   { 0%,100%{transform:translateY(0);} 50%{transform:translateY(8px);} }
+        .rw-topbar {
+          position: sticky; top: 0; z-index: 100;
+          display: flex; align-items: center; justify-content: space-between;
+          gap: 10px; padding: 10px clamp(14px, 3vw, 48px);
+          background: var(--rw-nav-bg); border-bottom: 1px solid var(--rw-border);
+          backdrop-filter: blur(16px);
+        }
+        .rw-years { display: flex; align-items: center; gap: 8px; }
+        .rw-year-arrows { display: flex; gap: 6px; margin-left: auto; }
+        .rw-topbar > :first-child { margin-right: auto; }
+        .rw-summary {
+          display: flex; align-items: center; justify-content: center;
+          gap: clamp(26px, 3.2vw, 58px); padding: clamp(20px, 3.5vh, 38px) 16px;
+          background: radial-gradient(ellipse 60% 140% at center, rgba(235,112,26,.13), transparent 80%),
+            linear-gradient(rgba(235,112,26,.04) 1px,transparent 1px) 0 0/56px 56px,
+            linear-gradient(90deg,rgba(235,112,26,.04) 1px,transparent 1px) 0 0/56px 56px;
+        }
+        .rw-summary h1 {
+          margin: 0; font-size: clamp(4rem, min(8.5vw, 12vh), 8rem); font-style: italic;
+          font-weight: 900; line-height: 1; letter-spacing: -.055em;
+        }
+        .rw-summary p { font-size: clamp(17px, 1.55vw, 24px); font-weight: 750; letter-spacing: -.025em; }
+        .rw-totals { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+        .rw-totals span { border-radius: 100px; padding: 5px 13px; font-size: 14px; font-weight: 700; }
+        .rw-totals span:first-child { background: #eb701a1c; border: 1px solid #eb701a47; color: var(--rw-accent); }
+        .rw-totals span:last-child { background: #1e78ff17; border: 1px solid #1e78ff38; color: var(--rw-blue); }
+        [data-rw] > section, [data-rw] > .rw-calendar { scroll-margin-top: 62px; }
+        .rw-calendar-heading {
+          display: flex; align-items: center; justify-content: space-between;
+          flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
+        }
+        .rw-month-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+        .rw-month-header, .rw-month-caption, .rw-month-controls {
+          display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+        }
+        .rw-month-header { justify-content: space-between; padding: 0 var(--inset) 10px; }
+        .rw-month-controls { gap: 6px; }
+        .rw-upload-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+        @media (max-width: 1090px) {
+          .rw-year-arrows, .rw-years > span { display: none; }
+          .rw-topbar > :first-child { margin-right: 0; }
+          .rw-years { gap: 5px; }
+          .rw-years > a.rewind-nav-link { padding: 6px 10px !important; }
+        }
+        @media (max-width: 780px) {
+          .rw-topbar { flex-wrap: wrap; gap: 8px; padding-block: 7px; }
+          .rw-years { order: 1; width: 100%; }
+          .rw-years > a.rewind-nav-link { flex: 1; text-align: center; padding: 5px 0 !important; font-size: 12px !important; }
+          [data-rw] > section, [data-rw] > .rw-calendar { scroll-margin-top: 96px; }
+          .rw-summary { gap: 20px; padding: 16px 12px; }
+          .rw-summary h1 { font-size: clamp(42px, 10vw, 64px); }
+          .rw-totals { gap: 5px; margin-top: 6px; }
+          .rw-totals span { font-size: 11px; padding: 4px 7px; }
+          .rw-month-tabs { display: grid; width: 100%; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+          .rw-month-tabs button { min-width: 0 !important; padding-inline: 2px !important; }
+          .rw-calendar-heading { gap: 10px; margin-bottom: 12px; }
+          .rw-month-controls { gap: 4px; }
+          .rw-month-controls > button { padding-inline: 8px !important; }
+          .rw-upload-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+        }
+        @media (max-width: 390px) {
+          .rw-summary { gap: 14px; }
+          .rw-summary p { font-size: 15px; }
+          .rw-totals span { font-size: 10px; padding: 3px 5px; }
+        }
         @keyframes rwHeartbeat{ 0%,100%{transform:scale(1);} 30%{transform:scale(1.18);} 60%{transform:scale(1.05);} }
         @keyframes rwHotPulse { 0%,100%{box-shadow:0 0 0 2px rgba(0,201,255,0.35),0 0 16px rgba(0,201,255,0.2);} 50%{box-shadow:0 0 0 3px rgba(0,201,255,0.6),0 0 28px rgba(0,201,255,0.4);} }
         @keyframes rwHotShimmer { 0%{background-position:-200% 0;} 100%{background-position:200% 0;} }
       `}</style>
 
-      {/* ───────────────── ① 오프닝 ───────────────── */}
-      <section ref={openRef as React.RefObject<HTMLElement>} style={{
-        minHeight: '100vh',
-        display: 'flex', flexDirection: 'column' as const, alignItems: 'center', justifyContent: 'center',
-        position: 'relative', overflow: 'hidden', paddingTop: '72px',
-        background: `radial-gradient(ellipse 80% 55% at 50% 50%, rgba(235,112,26,0.14) 0%, transparent 70%)`,
-      }}>
-        <div style={{ position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(235,112,26,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(235,112,26,0.04) 1px,transparent 1px)', backgroundSize: '64px 64px', pointerEvents: 'none' }} />
-
-        {/* 상단 바: 홈 + 연도 네비 */}
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px clamp(1.2rem,4vw,3rem)', zIndex: 100, flexWrap: 'wrap' as const, gap: '12px', background: 'var(--rw-nav-bg)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderBottom: '1px solid var(--rw-border)' }}>
+      <nav className="rw-topbar" aria-label="리와인드 연도 선택">
           {/* 로고 + 홈 버튼 묶음 */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
             <a href="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', opacity: 0.9, transition: 'opacity 0.2s' }}
@@ -1137,7 +1184,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           </div>
 
           {/* 연도 탭 */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' as const }}>
+          <div className="rw-years">
             <span style={{
               fontSize: '0.68rem', fontWeight: 800, letterSpacing: '0.08em',
               color: 'var(--rw-text3)', background: 'var(--rw-bg3)',
@@ -1162,7 +1209,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           </div>
 
           {/* 이전/다음 연도 화살표 */}
-          <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+          <div className="rw-year-arrows">
             {validYears.indexOf(year) > 0 && (
               <a className="rewind-nav-link" href={`/rewind/${year - 1}`}
                 style={{ padding: '6px 14px', borderRadius: '100px', textDecoration: 'none', fontSize: '0.8rem', fontWeight: 700, color: 'var(--rw-text3)', background: 'var(--rw-bg4)', border: '1px solid var(--rw-border)', transition: 'all 0.18s' }}
@@ -1175,54 +1222,34 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
             )}
           </div>
 
-        </div>
+          <button
+            onClick={toggleTheme}
+            style={{
+              flexShrink: 0,
+              background: lightMode ? '#121210' : 'rgba(255,255,255,0.15)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              border: lightMode ? '1px solid #121210' : '1px solid rgba(255,255,255,0.3)',
+              color: '#fff',
+              borderRadius: '100px', padding: '7px 16px',
+              fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer',
+              fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
+              transition: 'all 0.2s',
+              display: 'flex', alignItems: 'center', gap: '5px',
+            }}
+          >
+            {lightMode ? '🌙 다크' : '☀️ 라이트'}
+          </button>
+      </nav>
 
-      {/* 독립 fixed 테마 토글 */}
-      <button
-        onClick={toggleTheme}
-        style={{
-          position: 'fixed', top: '14px', right: 'clamp(1.2rem,4vw,3rem)',
-          zIndex: 200,
-          background: lightMode ? '#121210' : 'rgba(255,255,255,0.15)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          border: lightMode ? '1px solid #121210' : '1px solid rgba(255,255,255,0.3)',
-          color: '#fff',
-          borderRadius: '100px', padding: '7px 16px',
-          fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer',
-          fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
-          transition: 'all 0.2s',
-          display: 'flex', alignItems: 'center', gap: '5px',
-        }}
-      >
-        {lightMode ? '🌙 다크' : '☀️ 라이트'}
-      </button>
-
-
-        {/* 연도 + 카피 */}
-        <div style={{ textAlign: 'center', position: 'relative', zIndex: 1, padding: '0 2rem' }}>
-          <div style={{ fontSize: 'clamp(6rem, 24vw, 17rem)', fontWeight: 900, letterSpacing: '-0.06em', lineHeight: 0.85, color: 'var(--rw-text)', fontStyle: 'italic', animation: 'rwScale 0.85s cubic-bezier(0.22,1,0.36,1) both, rwGlow 3.5s 0.85s ease-in-out infinite' }}>
-            {year}
+      <section className="rw-summary" ref={openRef as React.RefObject<HTMLElement>}>
+        <h1>{year}</h1>
+        <div>
+          <p>스맵과 함께한 {dayCount}일</p>
+          <div className="rw-totals">
+            <span>유튜브 {stats.ytUploads}개 업로드</span>
+            <span>SOOP {stats.soopBroadcasts}개 방송</span>
           </div>
-          <div style={{ fontSize: 'clamp(1rem, 2.8vw, 1.7rem)', fontWeight: 700, color: 'var(--rw-text)', marginTop: '20px', letterSpacing: '-0.02em', animation: 'rwFadeUp 0.7s 0.45s both' }}>
-            {`스맵과 함께한 ${dayCount}일`}
-          </div>
-
-          {/* 배지 */}
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '28px', flexWrap: 'wrap' as const, animation: 'rwFadeUp 0.7s 0.65s both' }}>
-            <span style={{ background: 'rgba(235,112,26,0.14)', border: '1px solid rgba(235,112,26,0.28)', color: 'var(--rw-accent)', padding: '6px 18px', borderRadius: '100px', fontSize: '0.92rem', fontWeight: 700 }}>
-              유튜브 {stats.ytUploads}개 업로드
-            </span>
-            <span style={{ background: 'rgba(30,120,255,0.1)', border: '1px solid rgba(30,120,255,0.22)', color: 'var(--rw-blue)', padding: '6px 18px', borderRadius: '100px', fontSize: '0.92rem', fontWeight: 700 }}>
-              SOOP {stats.soopBroadcasts}개 방송
-            </span>
-          </div>
-        </div>
-
-        {/* 스크롤 인디케이터 */}
-        <div style={{ position: 'absolute', bottom: '44px', display: 'flex', flexDirection: 'column' as const, alignItems: 'center', gap: '8px', animation: 'rwFadeUp 1s 1.2s both' }}>
-          <span style={{ fontSize: '0.68rem', color: 'var(--rw-text4)', letterSpacing: '0.14em', textTransform: 'uppercase' as const }}>스크롤</span>
-          <div style={{ color: 'var(--rw-text4)', fontSize: '1.1rem', animation: 'rwBounce 1.6s ease-in-out infinite' }}>↓</div>
         </div>
       </section>
 
@@ -1255,7 +1282,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
         </section>
       )}
       {/* ───────────────── ③ 업로드 캘린더 ───────────────── */}
-      <div ref={calRef as React.RefObject<HTMLDivElement>}>
+      <div className="rw-calendar" ref={calRef as React.RefObject<HTMLDivElement>}>
         <UploadCalendar monthlyData={monthlyData} year={year} />
       </div>
 
