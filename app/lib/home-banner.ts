@@ -1,6 +1,6 @@
 import { database } from './site-admin';
 
-export const bannerKey = 'site:home-banner';
+export const bannerKey = (slot: number) => slot === 2 ? 'site:home-banner:2' : 'site:home-banner';
 export type Size = { width: number; height: number };
 export type BannerImage = Size & { src: string };
 export type BannerDraft = {
@@ -14,14 +14,28 @@ export type BannerMeta = Omit<BannerDraft, 'desktop' | 'mobile'> & {
   desktop: Size;
   mobile: Size | null;
   version: string;
+  bundled?: boolean;
 };
 
-export async function getHomeBanner() {
-  try {
-    // Only load the small metadata record during the homepage render.
-    const meta = await database(1800).hget<BannerMeta>(bannerKey, 'meta');
-    return meta?.visible ? meta : null;
-  } catch {
-    return null;
-  }
+export type HomeSlide = BannerMeta & { slot: number; src: string };
+export const championsSrc = '/sll-champions-v1.webp';
+export const champions: BannerMeta = {
+  desktop: { width: 1920, height: 320 }, mobile: null, visible: true,
+  alt: 'SLL 두 라인 최초 우승 축하합니다', href: '', version: 'sll-champions-v1', bundled: true,
+};
+
+export async function getHomeBanner(): Promise<HomeSlide[]> {
+  // Fetch metadata only. A deleted slot has a marker, distinct from an unconfigured slot.
+  const slides = await Promise.all([1, 2].map(async (slot): Promise<HomeSlide | null> => {
+    try {
+      const stored = await database(1800).hget<BannerMeta>(bannerKey(slot), 'meta');
+      const meta = stored ?? (slot === 2 ? champions : null);
+      if (!meta?.visible) return null;
+      const src = meta.bundled ? championsSrc : '/api/site/banner?slot=' + slot + '&v=' + meta.version;
+      return { ...meta, slot, src };
+    } catch {
+      return null;
+    }
+  }));
+  return slides.filter((slide): slide is HomeSlide => slide !== null);
 }

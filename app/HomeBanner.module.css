@@ -1,0 +1,57 @@
+.wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-block: clamp(16px, 2vw, 32px) 16px;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.slide {
+  grid-area: 1 / 1;
+  transition: opacity 360ms ease, visibility 0s;
+}
+.slide[aria-hidden="true"] {
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition-delay: 0s, 360ms;
+}
+.slide a, .slide picture, .slide img { display: block; }
+.slide img {
+  width: 100%;
+  height: auto;
+  border-radius: clamp(10px, 1.4vw, 20px);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+}
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #cdc9c4;
+  background: #fff;
+  border-radius: 24px;
+  color: #332c27;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.controls button:last-child { min-width: 98px; font-size: 13px; }
+.controls button:hover { background: #fff0dc; border-color: #a6430a; }
+.controls button[aria-pressed="true"] { background: #a63f04; border-color: #a63f04; color: white; }
+.controls button:focus-visible, .slide a:focus-visible { outline: 3px solid #e5752a; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide[aria-hidden="true"] { transition: none; }
+}

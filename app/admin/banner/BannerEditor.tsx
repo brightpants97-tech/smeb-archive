@@ -32,6 +32,7 @@ async function prepare(file: File, maxWidth: number): Promise<BannerImage> {
 }
 
 export default function BannerEditor() {
+  const [slot, setSlot] = useState(1);
   const [password, setPassword] = useState('');
   const [draft, setDraft] = useState<BannerDraft | null>(null);
   const [saved, setSaved] = useState<BannerDraft | null>(null);
@@ -47,6 +48,7 @@ export default function BannerEditor() {
   }
 
   function logout() {
+    setSlot(1);
     setPassword('');
     setSaved(null);
     setDraft(null);
@@ -68,15 +70,17 @@ export default function BannerEditor() {
     }
   }
 
-  async function request(action: 'load' | 'save' | 'delete') {
+  async function request(action: 'load' | 'save' | 'delete', target = slot) {
     if (busy) return;
-    if (action === 'delete' && !window.confirm('저장된 배너와 링크를 삭제할까요? 이 작업은 되돌릴 수 없어요.')) return;
+    if (target !== slot && draft !== (saved ?? empty) &&
+        !window.confirm('저장하지 않은 변경 사항을 버리고 다른 배너로 이동할까요?')) return;
+    if (action === 'delete' && !window.confirm(slot + '번 배너와 링크를 삭제할까요? 이 작업은 되돌릴 수 없어요.')) return;
     setBusy(true);
     setMessage('');
     try {
       const res = await fetch('/api/site/banner', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, password, banner: action === 'save' ? draft : undefined }),
+        body: JSON.stringify({ action, slot: target, password, banner: action === 'save' ? draft : undefined }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -85,6 +89,7 @@ export default function BannerEditor() {
         return;
       }
       const next = action === 'load' ? data.banner : action === 'save' ? draft : null;
+      if (action === 'load') { setSlot(target); setMobileView(false); }
       setSaved(next);
       setDraft(next ?? empty);
       if (action === 'delete') { setMessage('배너를 삭제했어요.'); setMobileView(false); }
@@ -105,7 +110,7 @@ export default function BannerEditor() {
           {draft && <button disabled={busy} onClick={logout}>로그아웃</button>}
         </header>
         <h1>홈 상단 배너</h1>
-        <p>홈 소개 아래, 유튜브 TOP 10 위에 표시돼요. 변경 사항은 저장 후 반영됩니다.</p>
+        <p>배너 두 개를 모두 공개하면 홈에서 10초마다 번갈아 표시돼요. 각 배너를 따로 저장해 주세요.</p>
         {!draft ? (
           <form className={ui.login} onSubmit={e => { e.preventDefault(); request('load'); }}>
             <label htmlFor="banner-password">리와인드 관리자 비밀번호</label>
@@ -117,9 +122,16 @@ export default function BannerEditor() {
         ) : (
           <form onSubmit={e => { e.preventDefault(); request('save'); }}>
             <fieldset className={styles.layout} disabled={busy}>
+              <div className={styles.tabs} style={{ gridColumn: '1 / -1' }} role="group" aria-label="편집할 배너">
+                {[1, 2].map(n => (
+                  <button key={n} type="button" aria-pressed={slot === n}
+                    className={slot === n ? ui.primary : ''}
+                    onClick={() => { if (slot !== n) request('load', n); }}>{n}번 배너</button>
+                ))}
+              </div>
               <section className={styles.card}>
                 <div className={ui.row}>
-                  <h2>미리보기</h2>
+                  <h2>{slot}번 배너 미리보기</h2>
                   <span className={styles.badge}>{status}</span>
                 </div>
                 <div className={styles.tabs}>
