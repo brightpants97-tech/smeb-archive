@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Video } from '@/app/lib/rewind-videos';
+import ThumbnailForm, { type ThumbnailDraft } from './ThumbnailForm';
 import styles from './editor.module.css';
 
 type Library = { videos: Video[]; categories: Record<string, string> };
@@ -143,6 +144,22 @@ export default function CategoryEditor({ years }: { years: number[] }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [guestsOnly, setGuestsOnly] = useState(false);
+  const [draft, setDraft] = useState<ThumbnailDraft | null>(null);
+  const [notice, setNotice] = useState('');
+  const loggedIn = !!library;
+  useEffect(() => {
+    if (!loggedIn || busy) return;
+    function paste(e: ClipboardEvent) {
+      const file = Array.from(e.clipboardData?.files ?? []).find(f => f.type.startsWith('image/'));
+      if (!file) return;
+      e.preventDefault();
+      setNotice('');
+      setDraft(current => ({ ...current, file }));
+    }
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  }, [loggedIn, busy]);
+
   const categories = library?.categories ?? {};
   const names = [...new Set(Object.values(categories))].sort((a, b) => a.localeCompare(b, 'ko'));
   const results = (library?.videos ?? []).filter(v =>
@@ -153,28 +170,38 @@ export default function CategoryEditor({ years }: { years: number[] }) {
   const allChecked = results.length > 0 && results.every(v => selected.includes(v.id));
 
   const onUnauthorized = useCallback((error: string) => {
-    setLibrary(null); setPassword(''); setSelected([]); setGuestsOnly(false); setMessage(error);
+    setDraft(null); setNotice(''); setLibrary(null); setPassword(''); setSelected([]); setGuestsOnly(false); setMessage(error);
   }, []);
 
   function saveToLibrary(video: Video, uploadedYear: number, category: string) {
+    if (video.manual) {
+      setDraft(null);
+      setNotice(video.publishedAt.slice(0, 10) + ' · ' + video.title + ' 저장 완료');
+      if (uploadedYear !== year) setSelected(ids => ids.filter(id => id !== video.id));
+    }
     setLibrary(current => {
       if (!current) return current;
-      const videos = uploadedYear === year && !current.videos.some(v => v.id === video.id)
-        ? [...current.videos, video].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt))
-        : current.videos;
-      return { videos, categories: category ? { ...current.categories, [video.id]: category } : current.categories };
+      const videos = current.videos.filter(v => v.id !== video.id);
+      if (uploadedYear === year) {
+        videos.push(video);
+        videos.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
+      }
+      const categories = { ...current.categories };
+      if (category) categories[video.id] = category;
+      else if (video.manual) delete categories[video.id];
+      return { videos, categories };
     });
   }
 
   async function removeGuest(target: Video) {
     if (busy || !library) return;
-    if (!window.confirm('‘' + target.title + '’의 게스트 등록과 카테고리를 삭제할까요? 유튜브 원본은 유지됩니다.')) return;
+    if (!window.confirm(target.manual ? '‘' + target.title + '’의 썸네일과 등록 정보를 삭제할까요?' : '‘' + target.title + '’의 게스트 등록과 카테고리를 삭제할까요? 유튜브 원본은 유지됩니다.')) return;
     setBusy(true);
     setMessage('');
     try {
-      const res = await fetch('/api/rewind-categories', {
+      const res = await fetch(target.manual ? '/api/rewind-thumbnail' : '/api/rewind-categories', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'removeGuest', password, year, id: target.id }),
+        body: JSON.stringify({ action: target.manual ? 'delete' : 'removeGuest', password, year, id: target.id }),
       });
       const data = await res.json();
       if (res.status === 401) return onUnauthorized(data.error);
@@ -183,7 +210,9 @@ export default function CategoryEditor({ years }: { years: number[] }) {
       delete next[target.id];
       setLibrary({ videos: library.videos.filter(v => v.id !== target.id), categories: next });
       setSelected(ids => ids.filter(id => id !== target.id));
-      setMessage('게스트 등록을 삭제했어요.');
+      if (draft?.target?.id === target.id) setDraft(null);
+      setNotice('');
+      setMessage('캘린더에서 삭제했어요.');
     } catch {
       setMessage('연결을 확인하고 다시 시도해 주세요.');
     } finally {
@@ -219,6 +248,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
         videos.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
         setLibrary({ videos, categories });
         setYear(targetYear);
+        setDraft(null); setNotice('');
         setGuestsOnly(false);
         setMonth('');
         setQuery('');
@@ -246,7 +276,7 @@ export default function CategoryEditor({ years }: { years: number[] }) {
         <header className={styles.row} style={{ flexWrap: 'wrap' }}>
           <a href={`/rewind/${year}`} target="_blank" rel="noopener noreferrer">← {year} 리와인드 보기</a>
           <a href="/admin/banner">홈 배너 관리 →</a>
-          {library && <button disabled={busy} onClick={() => { setGuestsOnly(false); setLibrary(null); setPassword(''); setSelected([]); setMessage(''); }}>로그아웃</button>}
+          {library && <button disabled={busy} onClick={() => { onUnauthorized(''); }}>로그아웃</button>}
         </header>
         <h1>업로드 캘린더 관리</h1>
         <p>게스트 출연 영상을 등록하고 영상별로 썸네일 위에 표시할 카테고리를 설정할 수 있어요.</p>
@@ -260,8 +290,21 @@ export default function CategoryEditor({ years }: { years: number[] }) {
           </form>
         ) : (
           <>
-          <GuestForm key={year} year={year} password={password} busy={busy} setBusy={setBusy}
-            onSaved={saveToLibrary} onUnauthorized={onUnauthorized} />
+          <div className={styles.entryModes}>
+            <button type="button" aria-pressed={!draft} disabled={busy} onClick={() => { setDraft(null); setNotice(''); }}>유튜브 자동 등록</button>
+            <button type="button" aria-pressed={!!draft} disabled={busy} onClick={() => { if (!draft) setDraft({}); setNotice(''); }}>썸네일 직접 등록</button>
+            <small>이미지 복사 후 Ctrl+V로 바로 시작</small>
+          </div>
+          {notice && <p role="status" className={styles.saved}>{notice}</p>}
+          <div hidden={!!draft}>
+            <GuestForm key={year} year={year} password={password} busy={busy} setBusy={setBusy}
+              onSaved={(video, uploadedYear, category) => { setNotice(''); saveToLibrary(video, uploadedYear, category); }}
+              onUnauthorized={onUnauthorized} />
+          </div>
+          {draft && <ThumbnailForm key={draft.target?.id ?? 'new'} draft={draft} years={years} year={year}
+            password={password} busy={busy} setBusy={setBusy} initialLabel={draft.target ? categories[draft.target.id] ?? '' : ''}
+            onFile={file => setDraft({ ...draft, file })} onCancel={() => setDraft(null)}
+            onSaved={saveToLibrary} onUnauthorized={onUnauthorized} />}
           <fieldset disabled={busy} className={styles.layout}>
             <aside className={styles.panel}>
               <div className={styles.row}>
@@ -319,17 +362,20 @@ export default function CategoryEditor({ years }: { years: number[] }) {
                       setMessage('');
                     }} />
                     <img src={v.thumbnail} alt="" loading="lazy" />
-                    <span>{v.guestChannel && <small><b>게스트 출연</b> {v.guestChannel}</small>}<small>{v.publishedAt.slice(0, 10)} {categories[v.id] && <b>{categories[v.id]}</b>}</small>{v.title}</span>
+                    <span>{v.manual && <small><b>직접 등록</b> {v.link ? '링크 있음' : '링크 없음'}</small>}{v.guestChannel && <small><b>게스트 출연</b> {v.guestChannel}</small>}<small>{v.publishedAt.slice(0, 10)} {categories[v.id] && <b>{categories[v.id]}</b>}</small>{v.title}</span>
                   </label>
-                  {v.guestChannel && <button type="button" className={styles.deleteGuest} onClick={() => removeGuest(v)}
-                    aria-label={v.title + ' 게스트 등록 삭제'}>등록 삭제</button>}
-                  <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer"
-                    aria-label={`${v.title} 유튜브에서 보기 (새 탭)`} title="유튜브에서 보기 (새 탭)">
-                    <span>영상 보기</span>
+                  {v.manual && <button type="button" className={styles.editManual} onClick={() => {
+                    setNotice(''); setDraft({ target: v });
+                  }} aria-label={v.title + ' 썸네일과 링크 수정'}>수정</button>}
+                  {(v.guestChannel || v.manual) && <button type="button" className={styles.deleteGuest} onClick={() => removeGuest(v)}
+                    aria-label={v.title + ' 등록 삭제'}>등록 삭제</button>}
+                  {(!v.manual || v.link) && <a href={v.manual ? v.link : `https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer"
+                    aria-label={`${v.title} ${v.manual ? '링크 열기' : '유튜브에서 보기'} (새 탭)`} title="새 탭에서 보기">
+                    <span>{v.manual ? '링크 열기' : '영상 보기'}</span>
                     <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5" />
                     </svg>
-                  </a>
+                  </a>}
                 </div>
               ))}
             </section>

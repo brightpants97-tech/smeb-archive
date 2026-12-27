@@ -616,7 +616,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
   const appearances = selectedIndex === null ? guests : galleryGuests;
   const monthlyData = channelMonths.map(m => {
     const extras = appearances.filter(v => v.publishedAt.startsWith(m.key) && !m.topVideos.some(own => own.id === v.id));
-    return { ...m, topVideos: [...m.topVideos, ...extras], guestCount: extras.length };
+    return { ...m, topVideos: [...m.topVideos, ...extras], guestCount: extras.filter(v => !v.manual).length, manualCount: extras.filter(v => v.manual).length };
   });
   const monthsWithVideos = monthlyData.filter(m => m.topVideos.length > 0).map(m => m.month);
   const [chosenMonth, setActiveMonth] = useState<number | null>(null);
@@ -715,7 +715,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                   key={m.key}
                   disabled={!hasVideos} aria-pressed={isActive}
                   onClick={() => { setDir(activeMonth != null && m.month < activeMonth ? -1 : 1); setActiveMonth(m.month); }}
-                  title={hasVideos ? `${m.ytCount}개 업로드 · 게스트 ${m.guestCount}편` : '업로드 없음'}
+                  title={hasVideos ? `${m.ytCount}개 업로드 · 게스트 ${m.guestCount}편${m.manualCount ? ` · 직접 등록 ${m.manualCount}편` : ''}` : '업로드 없음'}
                   style={{
                     minWidth: '46px', padding: '7px 10px', borderRadius: '8px',
                     background: isActive ? 'var(--rw-active)' : 'var(--rw-bg4)',
@@ -753,7 +753,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                   }}>
                     <button type="button" className="calendar-card-trigger" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openGallery(i)} />
                     <div className="rw-thumbnail" style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
-                      <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      <img src={v.thumbnail} alt={v.title} className="thumb-img" loading="lazy" style={{ width: '100%', height: '100%', objectFit: v.manual ? 'contain' : 'cover', display: 'block' }} />
                       {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 45%), linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 30%)' }} />
                       {/* 1)+2)+3)+4)+9) 날짜 배지 - 하단 날짜 텍스트를 없앤 만큼 크게 키우고 완전 불투명 배경 + 그림자, 요일까지 함께 표기,
@@ -771,7 +771,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                       {ratio > 0.7 && (
                         <span style={{ position: 'absolute', top: '6px', right: '6px', background: '#FFB800', color: '#1a1200', fontSize: '0.56rem', fontWeight: 900, padding: '1px 5px', borderRadius: '4px' }}>TOP</span>
                       )}
-                      <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 600, color: '#fff', background: '#191919', padding: '2px 5px', borderRadius: '4px' }}>👁 {fmt(v.views)}</div>
+                      {!v.manual && <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 600, color: '#fff', background: '#191919', padding: '2px 5px', borderRadius: '4px' }}>👁 {fmt(v.views)}</div>}
                       <div className="rw-card-info" aria-hidden="true">
                         <span>
                           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">

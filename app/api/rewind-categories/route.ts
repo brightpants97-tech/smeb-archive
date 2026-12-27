@@ -3,7 +3,7 @@ import { database, verifyPassword } from '@/app/lib/site-admin';
 import { VALID_YEARS, fetchYTVideos } from '@/app/lib/rewind-videos';
 import { guestId, guestKey, lookupGuests, readGuests } from '@/app/lib/rewind-guests';
 
-const key = 'rewind:video-categories';
+import { categoryKey as key, manualId, readManual } from '@/app/lib/rewind-manual';
 const idPattern = /^[A-Za-z0-9_-]{11}$/;
 const failure = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -19,10 +19,10 @@ export async function GET(request: Request) {
   try {
     const db = database();
     if (!VALID_YEARS.includes(year)) return Response.json(await readCategories(db), { headers });
-    const [categories, guests] = await Promise.all([
-      readCategories(db), readGuests(db, year).catch(() => null),
+    const [categories, guests, manual] = await Promise.all([
+      readCategories(db), readGuests(db, year).catch(() => null), readManual(db, year),
     ]);
-    return Response.json({ categories, guests }, { headers });
+    return Response.json({ categories, guests: [...(guests ?? []), ...manual] }, { headers });
   } catch {
     return failure('카테고리를 불러오지 못했어요.', 503);
   }
@@ -37,11 +37,11 @@ export async function POST(request: Request) {
   try {
     const db = database();
     if (body.action === 'list') {
-      const [uploads, categories, guests] = await Promise.all([
-        fetchYTVideos(body.year), readCategories(db), readGuests(db, body.year, true),
+      const [uploads, categories, guests, manual] = await Promise.all([
+        fetchYTVideos(body.year), readCategories(db), readGuests(db, body.year, true), readManual(db, body.year),
       ]);
       const own = new Set(uploads.map(video => video.id));
-      const videos = [...uploads, ...guests.filter(video => !own.has(video.id))];
+      const videos = [...uploads, ...guests.filter(video => !own.has(video.id)), ...manual];
       return Response.json({ videos, categories });
     }
     if (body.action === 'previewGuest' || body.action === 'addGuest') {
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     }
     const { ids, label, action } = body;
     if (!Array.isArray(ids) || !ids.length || ids.length > 1000 ||
-        !ids.every(id => typeof id === 'string' && idPattern.test(id))) {
+        !ids.every(id => typeof id === 'string' && (idPattern.test(id) || manualId.test(id)))) {
       return failure('영상을 선택해 주세요.', 400);
     }
     if (action === 'assign' && typeof label === 'string' && label.trim() && label.length <= 40) {

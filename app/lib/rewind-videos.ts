@@ -4,6 +4,8 @@ export interface Video {
   id: string; title: string; thumbnail: string; largeThumbnail?: string;
   publishedAt: string; views: number;
   guestChannel?: string;
+  manual?: boolean;
+  link?: string;
 }
 
 export async function fetchYTVideos(year: number): Promise<Video[]> {

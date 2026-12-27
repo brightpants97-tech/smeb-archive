@@ -76,7 +76,8 @@ export default function UploadGallery({
         {page.map(video => {
           const milestone = getMilestone(video.views);
           const category = categories[video.id];
-          const url = 'https://www.youtube.com/watch?v=' + video.id;
+          const url = video.manual ? video.link : 'https://www.youtube.com/watch?v=' + video.id;
+          const action = video.manual ? '링크 열기' : '영상으로 보기';
           return (
             <article key={video.id} className={styles.item}>
               {category && <h2 className={styles.category}>{category}</h2>}
@@ -91,14 +92,14 @@ export default function UploadGallery({
                   <div className={styles.meta}>
                     <time dateTime={video.publishedAt}>{new Date(video.publishedAt).toLocaleDateString('ko-KR',
                       { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })}</time>
-                    <span>조회수 <b>{video.views.toLocaleString('ko-KR')}회</b></span>
+                    {!video.manual && <span>조회수 <b>{video.views.toLocaleString('ko-KR')}회</b></span>}
                   </div>
-                  <div className={styles.actions}>
+                  {url && <div className={styles.actions}>
                     {milestone && <MilestoneBadge tier={milestone} />}
-                    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={video.title + ' 영상으로 보기'}>
-                      영상으로 보기 <span aria-hidden="true">↗</span>
+                    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={video.title + ' ' + action}>
+                      {action} <span aria-hidden="true">↗</span>
                     </a>
-                  </div>
+                  </div>}
                 </div>
               </div>
             </article>
