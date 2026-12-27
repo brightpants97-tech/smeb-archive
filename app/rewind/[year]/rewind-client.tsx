@@ -582,10 +582,10 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
   const [dir, setDir] = useState<1 | -1>(1);
   const fmt = (n: number) => n >= 10000 ? (n / 10000).toFixed(1) + '만' : n.toLocaleString();
 
-  function tier(ratio: number) {
-    if (ratio > 0.7) return { dot: '#FFB800', stem: '#FFB800', border: 'rgba(255,184,0,0.55)', card: 'rgba(255,184,0,0.06)' };
-    if (ratio > 0.35) return { dot: ORANGE, stem: ORANGE, border: 'rgba(235,112,26,0.45)', card: 'rgba(235,112,26,0.05)' };
-    return { dot: 'var(--rw-text3)', stem: 'rgba(255,255,255,0.15)', border: 'var(--rw-border2)', card: 'rgba(255,255,255,0.05)' };
+  function tierBorder(ratio: number) {
+    if (ratio > 0.7) return 'rgba(255,184,0,0.55)';
+    if (ratio > 0.35) return 'rgba(235,112,26,0.45)';
+    return 'var(--rw-border2)';
   }
 
   const activeData = monthlyData.find(m => m.month === activeMonth);
@@ -641,9 +641,6 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
           /* 6) 카드는 고정한 채 썸네일 이미지만 살짝 확대되는 켄번즈 느낌의 모션 */
           .thumb-img { transition: transform 0.4s ease; }
           .tl-card:hover .thumb-img { transform: scale(1.08); }
-          /* 8) 인기도 바가 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */
-          @keyframes growBar { from { width: 0; } to { width: var(--bar-w); } }
-          .bar-fill { animation: growBar 0.7s cubic-bezier(0.22,1,0.36,1) both; }
           /* 9) 가장 최근 날짜 배지에만 은은한 펄스 효과로 최신임을 강조 */
           @keyframes badgePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(235,112,26,0.55); } 50% { box-shadow: 0 0 0 5px rgba(235,112,26,0); } }
           .badge-latest { animation: badgePulse 1.8s ease-out infinite; }
@@ -689,50 +686,21 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                 </svg>
                 <span><strong>썸네일을 클릭</strong>하면 <strong>영상 정보 팝업</strong>이 열려요</span>
               </p>
-              <div className="rw-month-controls">
-                <span className="rw-view-label">전체 보기 · 날짜순</span>
-                <button
-                  onClick={goPrevMonth}
-                  disabled={activeIdx <= 0}
-                  title="이전 달로 이동"
-                  style={{
-                    height: '32px', padding: '0 12px', borderRadius: '100px',
-                    background: 'var(--rw-bg4)', border: '1px solid var(--rw-border2)',
-                    color: 'var(--rw-text2)', cursor: activeIdx > 0 ? 'pointer' : 'default',
-                    fontSize: '0.76rem', fontWeight: 700, fontFamily: 'inherit',
-                    opacity: activeIdx > 0 ? 1 : 0.3,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' as const,
-                  }}
-                >‹ 이전 달</button>
-                <button
-                  onClick={goNextMonth}
-                  disabled={activeIdx === -1 || activeIdx >= monthsWithVideos.length - 1}
-                  title="다음 달로 이동"
-                  style={{
-                    height: '32px', padding: '0 12px', borderRadius: '100px',
-                    background: 'var(--rw-bg4)', border: '1px solid var(--rw-border2)',
-                    color: 'var(--rw-text2)', cursor: (activeIdx !== -1 && activeIdx < monthsWithVideos.length - 1) ? 'pointer' : 'default',
-                    fontSize: '0.76rem', fontWeight: 700, fontFamily: 'inherit',
-                    opacity: (activeIdx !== -1 && activeIdx < monthsWithVideos.length - 1) ? 1 : 0.3,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' as const,
-                  }}
-                >다음 달 ›</button>
-              </div>
+              <span className="rw-view-label">전체 보기 · 날짜순</span>
             </div>
 
             <div className="rw-upload-grid">
               {uploadsByDate.map((v, i) => {
                 const ratio = v.views / maxV;
-                const t = tier(ratio);
-                const barPct = Math.max(4, Math.round(ratio * 100));
+                const borderColor = tierBorder(ratio);
                 const d = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
                 const dKey = dateKeyOf(v);
                 const dColor = dKey === latestDateKey ? ORANGE : dateColorOf(v);
                 const isLatestDate = dKey === latestDateKey;
                 return (
                   <div key={v.id} className="tl-card" style={{
-                    background: 'var(--rw-card)', border: `1px solid ${t.border}`, borderRadius: '10px', overflow: 'hidden',
-                    borderLeft: `3px solid ${t.border}`,
+                    background: 'var(--rw-card)', border: `1px solid ${borderColor}`, borderRadius: '10px', overflow: 'hidden',
+                    borderLeft: `3px solid ${borderColor}`,
                     // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
                     animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                   }}>
@@ -753,12 +721,6 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                           boxShadow: '0 2px 6px rgba(0,0,0,0.5)', transition: 'transform 0.15s',
                         } as React.CSSProperties}
                       >{d.getUTCMonth() + 1}/{d.getUTCDate()} {WEEKDAY_KO[d.getUTCDay()]}</span>
-                      {/* 업로드 순번 배지 */}
-                      <span style={{
-                        position: 'absolute', left: '6px', bottom: '6px', background: 'rgba(0,0,0,0.6)',
-                        border: '1px solid rgba(255,255,255,0.35)', color: '#fff', fontSize: '0.58rem', fontWeight: 600,
-                        padding: '1px 5px', borderRadius: '4px',
-                      } as React.CSSProperties}>#{i + 1}</span>
                       {ratio > 0.7 && (
                         <span style={{ position: 'absolute', top: '6px', right: '6px', background: '#FFB800', color: '#1a1200', fontSize: '0.56rem', fontWeight: 900, padding: '1px 5px', borderRadius: '4px' }}>TOP</span>
                       )}
@@ -768,10 +730,6 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                       {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
                       {v.guestChannel && <GuestLabel channel={v.guestChannel} />}
                       <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', lineHeight: 1.4, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
-                      {/* 8) 인기도 바 - 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */}
-                      <div style={{ marginTop: '8px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-                        <div className="bar-fill" style={{ '--bar-w': `${barPct}%`, width: `${barPct}%`, height: '100%', background: t.dot, borderRadius: '2px' } as React.CSSProperties} />
-                      </div>
                     </div>
                   </div>
                 );
@@ -973,12 +931,11 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
         }
         .rw-month-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-        .rw-month-header, .rw-month-controls {
+        .rw-month-header {
           display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+          max-width: 1280px; margin: 0 auto 12px; justify-content: space-between;
         }
-        .rw-month-header { max-width: 1280px; margin: 0 auto 12px; justify-content: space-between; }
-        .rw-month-controls { gap: 6px; margin-left: auto; }
-        .rw-view-label { color: var(--rw-text2); font-size: 13px; font-weight: 650; margin-right: 8px; }
+        .rw-view-label { color: var(--rw-text2); font-size: 13px; font-weight: 650; }
         .rw-popup-hint {
           display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 14px;
           color: var(--rw-text); font-size: 16px; font-weight: 650; line-height: 1.4;
@@ -1005,11 +962,9 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           .rw-month-tabs { display: grid; width: 100%; grid-template-columns: repeat(6, 1fr); gap: 5px; }
           .rw-month-tabs button { min-width: 0 !important; padding-inline: 2px !important; }
           .rw-calendar-heading { gap: 10px; margin-bottom: 12px; }
-          .rw-month-controls { gap: 4px; width: 100%; }
-          .rw-view-label { margin-right: auto; font-size: 12px; }
+          .rw-view-label { font-size: 12px; }
           .rw-popup-hint { font-size: 14px; padding: 7px 9px; gap: 6px; width: 100%; justify-content: center; }
           .rw-popup-hint svg { width: 19px; height: 19px; }
-          .rw-month-controls > button { padding-inline: 8px !important; }
           .rw-upload-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
         }
         @media (max-width: 390px) {
