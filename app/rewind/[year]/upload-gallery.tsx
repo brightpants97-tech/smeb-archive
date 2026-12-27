@@ -5,6 +5,26 @@ import styles from './upload-gallery.module.css';
 
 export const PAGE_SIZE = 6;
 
+export function CalendarImage({ video, grid = false, children }: {
+  video: Video;
+  grid?: boolean;
+  children?: React.ReactNode;
+}) {
+  const src = grid ? video.thumbnail : video.largeThumbnail || video.thumbnail;
+  const loading = grid ? 'lazy' : 'eager';
+  return (
+    <div className={grid ? styles.image + ' rw-thumbnail' : styles.image}>
+      {video.manual && (
+        <img className={styles.backdrop} src={src} alt="" aria-hidden="true" loading={loading} />
+      )}
+      <img className={grid && !video.manual ? 'thumb-img' : undefined} src={src}
+        alt={grid ? video.title : video.title + ' 썸네일'} loading={loading}
+        style={{ objectFit: grid && !video.manual ? 'cover' : 'contain' }} />
+      {children}
+    </div>
+  );
+}
+
 export function GuestLabel({ channel }: { channel: string }) {
   return (
     <span className={styles.guest} title={'게스트 출연 · ' + channel}>
@@ -82,10 +102,9 @@ export default function UploadGallery({
             <article key={video.id} className={styles.item}>
               {category && <h2 className={styles.category}>{category}</h2>}
               <div className={styles.card}>
-                <div className={styles.image}>
-                  <img src={video.largeThumbnail || video.thumbnail} alt={video.title + ' 썸네일'} />
+                <CalendarImage video={video}>
                   {milestone && <ViewCelebration tier={milestone} />}
-                </div>
+                </CalendarImage>
                 <div className={styles.info}>
                   {video.guestChannel && <GuestLabel channel={video.guestChannel} />}
                   <h3 title={video.title}>{video.title}</h3>

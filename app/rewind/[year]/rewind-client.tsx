@@ -1,6 +1,6 @@
 'use client'; // build:1785597211
 import { useState, useEffect, useRef } from 'react';
-import UploadGallery, { GuestLabel, PAGE_SIZE } from './upload-gallery';
+import UploadGallery, { CalendarImage, GuestLabel, PAGE_SIZE } from './upload-gallery';
 import { getMilestone, MilestoneBadge, ViewCelebration } from './view-milestones';
 import type { Video, MonthData, RewindStats } from './page';
 
@@ -752,8 +752,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                     animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                   }}>
                     <button type="button" className="calendar-card-trigger" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openGallery(i)} />
-                    <div className="rw-thumbnail" style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
-                      <img src={v.thumbnail} alt={v.title} className="thumb-img" loading="lazy" style={{ width: '100%', height: '100%', objectFit: v.manual ? 'contain' : 'cover', display: 'block' }} />
+                    <CalendarImage video={v} grid>
                       {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 45%), linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 30%)' }} />
                       {/* 1)+2)+3)+4)+9) 날짜 배지 - 하단 날짜 텍스트를 없앤 만큼 크게 키우고 완전 불투명 배경 + 그림자, 요일까지 함께 표기,
@@ -781,7 +780,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                           영상 정보 보기
                         </span>
                       </div>
-                    </div>
+                    </CalendarImage>
                     <div style={{ padding: '9px 10px 10px' }}>
                       {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
                       {v.guestChannel && <GuestLabel channel={v.guestChannel} />}
