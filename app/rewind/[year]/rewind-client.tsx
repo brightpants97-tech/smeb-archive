@@ -539,6 +539,49 @@ function VideoDetails({ video, onClose, onStep, neighbors, category }: {
   );
 }
 
+function CalendarHint() {
+  const hint = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const banner = hint.current;
+    if (!banner || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const key = 'rewind-calendar-hint-seen';
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.6) return;
+      observer.disconnect();
+      try {
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, '1');
+      } catch {
+        // Keep the static hint when browser storage is unavailable.
+        return;
+      }
+      banner.dataset.intro = 'true';
+    }, { threshold: 0.6 });
+    observer.observe(banner);
+    return () => observer.disconnect();
+  }, []);
+
+  const arrow = (
+    <svg aria-hidden="true" className="rw-hint-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4v16m-7-7 7 7 7-7" />
+    </svg>
+  );
+  return (
+    <p className="rw-popup-hint" ref={hint}>
+      {arrow}
+      <svg aria-hidden="true" className="rw-click-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 4l2 2M10 2v3M2 10h3M15 5l2-2M5 15l-2 2" />
+        <path d="M9 9l12 4.5-5 2.5-2.5 5Z" fill="currentColor" />
+      </svg>
+      <span className="rw-hint-copy">
+        <span><strong>썸네일을 클릭</strong>하면 </span>
+        <span><strong>영상 정보 팝업</strong>이 열려요!</span>
+      </span>
+      {arrow}
+    </p>
+  );
+}
+
 function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: MonthData[]; year: number }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [guests, setGuests] = useState<Video[]>([]);
@@ -631,16 +674,29 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
         <style>{`
           .rw-calendar { --inset: clamp(10px, 2vw, 28px); }
           .calendar-card-trigger { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
-          .calendar-card-trigger:focus-visible { outline: 3px solid #EB701A; outline-offset: -3px; }
-          .tl-card { transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1); cursor: pointer; position: relative; }
-          .tl-card:hover { transform: scale(1.05) !important; z-index: 30 !important; box-shadow: 0 10px 28px rgba(0,0,0,0.55) !important; }
-          /* 10) 클릭 시 살짝 눌리는 느낌으로 클릭 반응성 표시 */
-          .tl-card:active { transform: scale(0.97) !important; }
-          /* 카드를 호버하면 날짜 배지만 살짝 확대/강조되어 날짜 확인을 유도 */
-          .tl-card:hover .date-badge { transform: scale(1.18); filter: brightness(1.15); }
-          /* 6) 카드는 고정한 채 썸네일 이미지만 살짝 확대되는 켄번즈 느낌의 모션 */
-          .thumb-img { transition: transform 0.4s ease; }
-          .tl-card:hover .thumb-img { transform: scale(1.08); }
+          [data-rw] .calendar-card-trigger:focus-visible { outline: 3px solid #EB701A; outline-offset: -3px; }
+          .tl-card { position: relative; cursor: pointer; }
+          .rw-card-info {
+            position: absolute; inset: 0; display: grid; place-items: center;
+            pointer-events: none; opacity: 0; background: rgba(0,0,0,.45);
+          }
+          .rw-card-info span {
+            display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;
+            color: white; background: rgba(18,16,14,.88); border: 1px solid rgba(255,255,255,.75);
+            border-radius: 100px; font-size: 15px; font-weight: 750;
+          }
+          .rw-card-info svg { color: #ffad73; }
+          .calendar-card-trigger:focus-visible + .rw-thumbnail .rw-card-info { opacity: 1; }
+          @media (hover: hover) and (pointer: fine) {
+            .tl-card:hover .rw-card-info { opacity: 1; }
+          }
+          @media (prefers-reduced-motion: no-preference) {
+            .rw-card-info { transition: opacity .18s ease; }
+            .thumb-img { transition: transform .28s ease; }
+            @media (hover: hover) and (pointer: fine) {
+              .tl-card:hover .thumb-img { transform: scale(1.05); }
+            }
+          }
           /* 9) 가장 최근 날짜 배지에만 은은한 펄스 효과로 최신임을 강조 */
           @keyframes badgePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(235,112,26,0.55); } 50% { box-shadow: 0 0 0 5px rgba(235,112,26,0); } }
           .badge-latest { animation: badgePulse 1.8s ease-out infinite; }
@@ -678,16 +734,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
 
         {activeData && (
           <div key={activeMonth} className={dir === 1 ? 'cal-slide-next' : 'cal-slide-prev'} style={{ background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '20px', padding: '14px var(--inset) 26px' }}>
-            <div className="rw-month-header">
-              <p className="rw-popup-hint">
-                <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4l2 2M10 2v3M2 10h3M15 5l2-2M5 15l-2 2" />
-                  <path d="M9 9l12 4.5-5 2.5-2.5 5Z" fill="currentColor" />
-                </svg>
-                <span><strong>썸네일을 클릭</strong>하면 <strong>영상 정보 팝업</strong>이 열려요</span>
-              </p>
-              <span className="rw-view-label">전체 보기 · 날짜순</span>
-            </div>
+            <CalendarHint />
 
             <div className="rw-upload-grid">
               {uploadsByDate.map((v, i) => {
@@ -705,7 +752,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                     animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
                   }}>
                     <button type="button" className="calendar-card-trigger" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openGallery(i)} />
-                    <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
+                    <div className="rw-thumbnail" style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
                       <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                       {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
                       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 45%), linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 30%)' }} />
@@ -725,6 +772,15 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                         <span style={{ position: 'absolute', top: '6px', right: '6px', background: '#FFB800', color: '#1a1200', fontSize: '0.56rem', fontWeight: 900, padding: '1px 5px', borderRadius: '4px' }}>TOP</span>
                       )}
                       <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 600, color: '#fff', background: '#191919', padding: '2px 5px', borderRadius: '4px' }}>👁 {fmt(v.views)}</div>
+                      <div className="rw-card-info" aria-hidden="true">
+                        <span>
+                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                            <circle cx="10" cy="10" r="7" />
+                            <path d="m15 15 6 6" />
+                          </svg>
+                          영상 정보 보기
+                        </span>
+                      </div>
                     </div>
                     <div style={{ padding: '9px 10px 10px' }}>
                       {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
@@ -931,19 +987,34 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
         }
         .rw-month-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-        .rw-month-header {
-          display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
-          max-width: 1280px; margin: 0 auto 12px; justify-content: space-between;
-        }
-        .rw-view-label { color: var(--rw-text2); font-size: 13px; font-weight: 650; }
         .rw-popup-hint {
-          display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 14px;
-          color: var(--rw-text); font-size: 16px; font-weight: 650; line-height: 1.4;
-          background: rgba(235,112,26,.11); border: 1px solid rgba(235,112,26,.42);
-          border-radius: 10px; letter-spacing: -.025em; word-break: keep-all;
+          display: flex; align-items: center; justify-content: center; gap: 14px;
+          max-width: 1280px; margin: 0 auto 14px; padding: 11px 12px;
+          border: 1.5px solid rgba(235,112,26,.74); border-radius: 12px;
+          background: rgba(235,112,26,.14); color: var(--rw-text);
+          font-size: 20px; font-weight: 800; line-height: 1.36; letter-spacing: -.025em;
+          text-align: center; word-break: keep-all;
         }
-        .rw-popup-hint strong, .rw-popup-hint svg { color: var(--rw-accent); font-weight: 850; flex-shrink: 0; }
+        .rw-popup-hint strong, .rw-hint-arrow { color: var(--rw-accent); font-weight: 800; }
+        .rw-hint-arrow { flex: none; width: 24px; height: 24px; }
+        .rw-click-icon {
+          flex: none; width: 32px; height: 32px; padding: 4px; border-radius: 50%;
+          color: var(--rw-on-active); background: var(--rw-active);
+        }
+        @keyframes rwHintGlow {
+          45% { background: rgba(235,112,26,.25); box-shadow: 0 0 0 4px rgba(235,112,26,.13); }
+        }
+        @keyframes rwHintPoint { 45% { transform: translateY(4px); } }
+        @keyframes rwHintClick { 35% { transform: scale(.82); } 53% { transform: scale(1.1); } }
+        @media (prefers-reduced-motion: no-preference) {
+          .rw-popup-hint[data-intro] { animation: rwHintGlow 1.15s ease-in-out 3; }
+          .rw-popup-hint[data-intro] .rw-hint-arrow { animation: rwHintPoint 1.15s ease-in-out 3; }
+          .rw-popup-hint[data-intro] .rw-click-icon { animation: rwHintClick 1.15s ease-in-out 3; }
+        }
         .rw-upload-grid { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+        @media (max-width: 480px) {
+          .rw-hint-copy { display: grid; }
+        }
         @media (max-width: 1090px) {
           .rw-year-arrows, .rw-years > span { display: none; }
           .rw-topbar > :first-child { margin-right: 0; }
@@ -962,9 +1033,11 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           .rw-month-tabs { display: grid; width: 100%; grid-template-columns: repeat(6, 1fr); gap: 5px; }
           .rw-month-tabs button { min-width: 0 !important; padding-inline: 2px !important; }
           .rw-calendar-heading { gap: 10px; margin-bottom: 12px; }
-          .rw-view-label { font-size: 12px; }
-          .rw-popup-hint { font-size: 14px; padding: 7px 9px; gap: 6px; width: 100%; justify-content: center; }
-          .rw-popup-hint svg { width: 19px; height: 19px; }
+          .rw-popup-hint { padding: 9px 6px; gap: 8px; font-size: 16px; }
+          .rw-hint-arrow { width: 19px; height: 19px; }
+          .rw-click-icon { width: 25px; height: 25px; }
+          .rw-card-info span { font-size: 13px; gap: 5px; padding: 5px 9px; }
+          .rw-card-info svg { width: 16px; height: 16px; }
           .rw-upload-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
         }
         @media (max-width: 390px) {
