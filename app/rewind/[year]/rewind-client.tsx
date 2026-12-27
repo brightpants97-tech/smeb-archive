@@ -543,7 +543,7 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [guests, setGuests] = useState<Video[]>([]);
   const [galleryGuests, setGalleryGuests] = useState<Video[]>([]);
-  // Keep the current three-video pages stable if the list refreshes while a dialog is open.
+  // Keep the current gallery pages stable if the list refreshes while a dialog is open.
   function openGallery(index: number) {
     setGalleryGuests(guests);
     setSelectedIndex(index);
@@ -957,6 +957,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
     const start = new Date(year, 0, 1);
     return Math.floor((now.getTime() - start.getTime()) / 86400000) + 1;
   })();
+  const showNumbers = year !== 2026;
   const [statsRef, statsInView] = useInView(0.2);
   const [rankIndex, setRankIndex] = useState<number | null>(null);
   const [top10Ref, top10InView] = useInView(0.05);
@@ -977,7 +978,7 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
   // ── 섹션 진행 인디케이터 ──
   const SECTIONS = [
     { key: 'open',  label: '인트로',    inView: openInView,  ref: openRef },
-    { key: 'stats', label: '숫자',      inView: statsInView, ref: statsRef },
+    ...(showNumbers ? [{ key: 'stats', label: '숫자', inView: statsInView, ref: statsRef }] : []),
     { key: 'cal',   label: '캘린더',    inView: calInView,   ref: calRef },
     { key: 'top10', label: 'TOP 10',    inView: top10InView, ref: top10Ref },
     { key: 'end',   label: '엔딩',      inView: endInView,   ref: endRef },
@@ -1226,31 +1227,33 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
       </section>
 
       {/* ───────────────── ② 숫자로 보는 한 해 ───────────────── */}
-      <section ref={statsRef as React.RefObject<HTMLElement>} style={{ padding: 'clamp(60px,10vw,100px) clamp(1.5rem,5vw,5rem)', borderTop: '1px solid var(--rw-border)' }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-          <div style={{ marginBottom: '48px', animation: statsInView ? 'rwFadeUp 0.6s both' : 'none' }}>
-            <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: 'var(--rw-accent)', marginBottom: '8px' }}>Year in Numbers</p>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
-              숫자로 보는 <em style={{ color: 'var(--rw-accent)', fontStyle: 'italic' }}>{year}</em>
-            </h2>
-          </div>
+      {showNumbers && (
+        <section ref={statsRef as React.RefObject<HTMLElement>} style={{ padding: 'clamp(60px,10vw,100px) clamp(1.5rem,5vw,5rem)', borderTop: '1px solid var(--rw-border)' }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+            <div style={{ marginBottom: '48px', animation: statsInView ? 'rwFadeUp 0.6s both' : 'none' }}>
+              <p style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: 'var(--rw-accent)', marginBottom: '8px' }}>Year in Numbers</p>
+              <h2 style={{ fontSize: 'clamp(1.8rem,4vw,3rem)', fontWeight: 800, letterSpacing: '-0.04em', color: 'var(--rw-text)', lineHeight: 1.1 }}>
+                숫자로 보는 <em style={{ color: 'var(--rw-accent)', fontStyle: 'italic' }}>{year}</em>
+              </h2>
+            </div>
 
-          {/* ── 유튜브 그룹 ── */}
-          <div style={{ marginBottom: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(255,0,0,0.12)', border: '1px solid rgba(255,0,0,0.22)', borderRadius: '100px', padding: '3px 10px' }}>
-                <span style={{ fontSize: '0.6rem' }}>▶</span>
-                <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--rw-red)', letterSpacing: '0.06em' }}>YOUTUBE</span>
+            {/* ── 유튜브 그룹 ── */}
+            <div style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(255,0,0,0.12)', border: '1px solid rgba(255,0,0,0.22)', borderRadius: '100px', padding: '3px 10px' }}>
+                  <span style={{ fontSize: '0.6rem' }}>▶</span>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--rw-red)', letterSpacing: '0.06em' }}>YOUTUBE</span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' as const }}>
+                <StatCard value={stats.ytUploads}  label="업로드 영상 수"    suffix="개" delay={0}   active={statsInView} tip="이 해에 유튜브에 올라온 영상 개수예요" />
+                <StatCard value={stats.totalViews} label="총 조회수"          suffix="회" delay={150} active={statsInView} tip="이 해에 올라온 모든 영상 조회수의 합이에요" />
+                <StatCard value={stats.avgViews}   label="영상당 평균 조회수" suffix="회" delay={300} active={statsInView} tip="총 조회수 ÷ 업로드 영상 수로 계산해요" />
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' as const }}>
-              <StatCard value={stats.ytUploads}  label="업로드 영상 수"    suffix="개" delay={0}   active={statsInView} tip="이 해에 유튜브에 올라온 영상 개수예요" />
-              <StatCard value={stats.totalViews} label="총 조회수"          suffix="회" delay={150} active={statsInView} tip="이 해에 올라온 모든 영상 조회수의 합이에요" />
-              <StatCard value={stats.avgViews}   label="영상당 평균 조회수" suffix="회" delay={300} active={statsInView} tip="총 조회수 ÷ 업로드 영상 수로 계산해요" />
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       {/* ───────────────── ③ 업로드 캘린더 ───────────────── */}
       <div ref={calRef as React.RefObject<HTMLDivElement>}>
         <UploadCalendar monthlyData={monthlyData} year={year} />

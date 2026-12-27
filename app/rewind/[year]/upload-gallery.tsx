@@ -3,7 +3,7 @@ import type { Video } from './page';
 import { getMilestone, MilestoneBadge, ViewCelebration } from './view-milestones';
 import styles from './upload-gallery.module.css';
 
-export const PAGE_SIZE = 3;
+export const PAGE_SIZE = 6;
 
 export function GuestLabel({ channel }: { channel: string }) {
   return (
@@ -32,13 +32,12 @@ export default function UploadGallery({
   const end = start + page.length;
   const previous = start > 0 ? '이전' : previousMonth ? previousMonth + '월' : null;
   const next = end < videos.length ? '다음' : nextMonth ? nextMonth + '월' : null;
-  const hasCategories = page.some(video => categories[video.id]);
+
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
-    dialog.scrollTop = 0;
     dialog.focus({ preventScroll: true });
   }, [month, start]);
 
@@ -80,7 +79,7 @@ export default function UploadGallery({
           const url = 'https://www.youtube.com/watch?v=' + video.id;
           return (
             <article key={video.id} className={styles.item}>
-              {hasCategories && <h2 className={styles.category} aria-hidden={!category}>{category}</h2>}
+              {category && <h2 className={styles.category}>{category}</h2>}
               <div className={styles.card}>
                 <div className={styles.image}>
                   <img src={video.largeThumbnail || video.thumbnail} alt={video.title + ' 썸네일'} />
@@ -88,16 +87,18 @@ export default function UploadGallery({
                 </div>
                 <div className={styles.info}>
                   {video.guestChannel && <GuestLabel channel={video.guestChannel} />}
-                  <h3>{video.title}</h3>
+                  <h3 title={video.title}>{video.title}</h3>
                   <div className={styles.meta}>
                     <time dateTime={video.publishedAt}>{new Date(video.publishedAt).toLocaleDateString('ko-KR',
                       { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' })}</time>
                     <span>조회수 <b>{video.views.toLocaleString('ko-KR')}회</b></span>
                   </div>
-                  {milestone && <MilestoneBadge tier={milestone} />}
-                  <a href={url} target="_blank" rel="noopener noreferrer" aria-label={video.title + ' 영상으로 보기'}>
-                    영상으로 보기 <span aria-hidden="true">↗</span>
-                  </a>
+                  <div className={styles.actions}>
+                    {milestone && <MilestoneBadge tier={milestone} />}
+                    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={video.title + ' 영상으로 보기'}>
+                      영상으로 보기 <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             </article>
