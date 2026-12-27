@@ -1,5 +1,5 @@
 'use client'; // build:1785597211
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import UploadGallery, { GuestLabel, PAGE_SIZE } from './upload-gallery';
 import { getMilestone, MilestoneBadge, ViewCelebration } from './view-milestones';
 import type { Video, MonthData, RewindStats } from './page';
@@ -580,11 +580,6 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
   const activeMonth = chosenMonth !== null && monthsWithVideos.includes(chosenMonth)
     ? chosenMonth : monthsWithVideos[0] ?? null;
   const [dir, setDir] = useState<1 | -1>(1);
-  // 1) 타임라인 제거 - 그리드(전체 보기) / 리스트(텍스트) 두 가지 보기 모드만 남김, 기본은 그리드
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  // 9) 타임라인이 사라지고 그리드가 메인 뷰가 되므로, 날짜순/조회수순 정렬 기준을 직접 선택 가능하게
-  const [sortMode, setSortMode] = useState<'date' | 'views'>('date');
-  const MONTH_KO = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   const fmt = (n: number) => n >= 10000 ? (n / 10000).toFixed(1) + '만' : n.toLocaleString();
 
   function tier(ratio: number) {
@@ -595,16 +590,22 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
 
   const activeData = monthlyData.find(m => m.month === activeMonth);
   const uploadsByDate = [...(activeData?.topVideos ?? [])].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
-  const byViews = viewMode === 'grid' && sortMode === 'views';
-  const visibleVideos = byViews
-    ? [...(activeData?.topVideos ?? [])].sort((a, b) => b.views - a.views)
-    : uploadsByDate;
+  const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  const maxV = Math.max(...uploadsByDate.map(x => x.views), 1);
+  const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
+  const dateKeyOf = (v: typeof uploadsByDate[number]) => {
+    const dd = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
+    return `${dd.getUTCMonth() + 1}/${dd.getUTCDate()}`;
+  };
+  const uniqueDateKeys = Array.from(new Set(uploadsByDate.map(dateKeyOf)));
+  const latestDateKey = uniqueDateKeys[uniqueDateKeys.length - 1];
+  const dateColorOf = (v: typeof uploadsByDate[number]) => DATE_PALETTE[uniqueDateKeys.indexOf(dateKeyOf(v)) % DATE_PALETTE.length];
   const pageStart = selectedIndex === null ? 0 : Math.floor(selectedIndex / PAGE_SIZE) * PAGE_SIZE;
   const activeIdx = activeMonth != null ? monthsWithVideos.indexOf(activeMonth) : -1;
   const nextMonth = activeIdx < 0 ? undefined : monthsWithVideos[activeIdx + 1];
   const previousMonth = monthsWithVideos[activeIdx - 1];
   const atStart = pageStart === 0;
-  const atEnd = pageStart + PAGE_SIZE >= visibleVideos.length;
+  const atEnd = pageStart + PAGE_SIZE >= uploadsByDate.length;
   const goToMonth = (m: number, direction: 1 | -1) => { setDir(direction); setActiveMonth(m); };
   const goPrevMonth = () => { if (activeIdx > 0) goToMonth(monthsWithVideos[activeIdx - 1], -1); };
   const goNextMonth = () => { if (nextMonth !== undefined) goToMonth(nextMonth, 1); };
@@ -678,51 +679,18 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
           </div>
         </div>
 
-        {/* 타임라인 */}
         {activeData && (
-          <div key={activeMonth} className={dir === 1 ? 'cal-slide-next' : 'cal-slide-prev'} style={{ background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '20px', padding: '14px 0 18px' }}>
-
-            {/* 헤더 */}
+          <div key={activeMonth} className={dir === 1 ? 'cal-slide-next' : 'cal-slide-prev'} style={{ background: 'var(--rw-bg3)', border: '1px solid var(--rw-border)', borderRadius: '20px', padding: '14px var(--inset) 26px' }}>
             <div className="rw-month-header">
-              <div className="rw-month-caption">
-                <span style={{ fontSize: '0.92rem', fontWeight: 700, color: ORANGE }}>
-                  {MONTH_KO[activeData.month - 1]} · {activeData.ytCount}개 업로드
-                  {activeData.guestCount > 0 && <span style={{ color: 'var(--rw-blue)' }}> · 게스트 출연 {activeData.guestCount}편</span>}
-                  {activeData.ytCount > activeData.topVideos.length && (
-                    <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--rw-text3)', marginLeft: '6px' }}>
-                      (조회수 상위 {activeData.topVideos.length}개 표시)
-                    </span>
-                  )}
-                </span>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' as const }}>
-                  {/* 카드 자체의 티어 색상(tier() 함수)과 동일한 색으로 맞춰서, 범례를 보고 바로 카드에서 같은 색을 찾을 수 있게 함 */}
-                  {[
-                    { label: '상위 30%', color: 'var(--rw-gold)',              bg: 'rgba(255,184,0,0.12)',   border: 'rgba(255,184,0,0.4)',   dot: 11, glow: true },
-                    { label: '중간',     color: 'var(--rw-accent)',                    bg: 'rgba(235,112,26,0.1)',   border: 'rgba(235,112,26,0.35)', dot: 9,  glow: false },
-                    { label: '하위',     color: 'var(--rw-text2)',  bg: 'rgba(255,255,255,0.06)', border: 'var(--rw-border2)', dot: 7, glow: false },
-                  ].map((t, i) => (
-                    <div key={i} style={{
-                      background: t.bg,
-                      border: `1px solid ${t.border}`,
-                      borderRadius: '7px',
-                      padding: '4px 10px',
-                      display: 'flex', alignItems: 'center', gap: '5px',
-                    }}>
-                      <div style={{
-                        width: `${t.dot}px`, height: `${t.dot}px`,
-                        borderRadius: '50%', background: t.color, flexShrink: 0,
-                        boxShadow: t.glow ? '0 0 6px rgba(255,184,0,0.55)' : 'none',
-                      }} />
-                      <span style={{ fontSize: '0.7rem', fontWeight: i === 0 ? 700 : 600, color: t.color, whiteSpace: 'nowrap' as const }}>
-                        {t.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <p className="rw-popup-hint">
+                <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 4l2 2M10 2v3M2 10h3M15 5l2-2M5 15l-2 2" />
+                  <path d="M9 9l12 4.5-5 2.5-2.5 5Z" fill="currentColor" />
+                </svg>
+                <span><strong>썸네일을 클릭</strong>하면 <strong>영상 정보 팝업</strong>이 열려요</span>
+              </p>
               <div className="rw-month-controls">
-                {/* 10) 아래 타임라인 안쪽 스크롤 화살표(원형, 영상 단위 이동)와 헷갈리지 않도록,
-                       이 달 단위 이동 버튼은 텍스트 라벨이 있는 알약 모양으로 구분 */}
+                <span className="rw-view-label">전체 보기 · 날짜순</span>
                 <button
                   onClick={goPrevMonth}
                   disabled={activeIdx <= 0}
@@ -749,180 +717,72 @@ function UploadCalendar({ monthlyData: channelMonths, year }: { monthlyData: Mon
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', whiteSpace: 'nowrap' as const,
                   }}
                 >다음 달 ›</button>
-                {/* 1) 타임라인 제거 - 그리드(전체 보기)/리스트(텍스트) 두 가지 보기 전환만 남김 */}
-                <div style={{ display: 'flex', background: 'var(--rw-bg4)', border: '1px solid var(--rw-border2)', borderRadius: '8px', padding: '2px', marginLeft: '4px' }}>
-                  {/* 6) 이름만으로는 차이를 예측하기 어려워서 각 모드를 상징하는 아이콘을 이름 앞에 추가 */}
-                  {([['grid', '▦', '전체 보기'], ['list', '☰', '리스트']] as const).map(([mode, icon, label]) => (
-                    <button key={mode} aria-pressed={viewMode === mode} onClick={() => setViewMode(mode)} title={label} style={{
-                      padding: '4px 9px', borderRadius: '6px', border: 'none',
-                      background: viewMode === mode ? 'var(--rw-active)' : 'transparent',
-                      color: viewMode === mode ? 'var(--rw-on-active)' : 'var(--rw-text3)',
-                      fontSize: '0.7rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
-                      display: 'inline-flex', alignItems: 'center', gap: '4px',
-                    }}><span aria-hidden="true">{icon}</span>{label}</button>
-                  ))}
-                </div>
               </div>
             </div>
 
-            {/* 2) 전체 보기 - 화살표 없이 그 달 업로드 전체를 격자로 한눈에 스캔 (날짜순 배치) */}
-            {viewMode === 'grid' && (() => {
-              const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
-              const maxV = Math.max(...activeData.topVideos.map(x => x.views), 1);
-              // 9) 정렬 기준을 날짜순/조회수순 중에서 직접 선택 (기본은 날짜순)
-              const sorted = visibleVideos;
-              // 3) 같은 날짜는 같은 배지 색으로 - 등장 순서대로 고유 날짜에 색상을 순환 배정
-              const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
-              const dateKeyOf = (v: typeof sorted[number]) => {
-                const dd = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
-                return `${dd.getUTCMonth() + 1}/${dd.getUTCDate()}`;
-              };
-              const uniqueDateKeys: string[] = [];
-              for (const v of uploadsByDate) {
-                const k = dateKeyOf(v);
-                if (!uniqueDateKeys.includes(k)) uniqueDateKeys.push(k);
-              }
-              const dateColorOf = (v: typeof sorted[number]) => DATE_PALETTE[uniqueDateKeys.indexOf(dateKeyOf(v)) % DATE_PALETTE.length];
-              // 5) 가장 최근 날짜는 배지를 브랜드 오렌지로 강조
-              const latestDateKey = uniqueDateKeys[uniqueDateKeys.length - 1];
-              return (
-                <div style={{ padding: '0 var(--inset) 8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' as const, gap: '8px', marginBottom: '14px' }}>
-                    <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--rw-text3)' }}>
-                      {sortMode === 'date' ? '📅 업로드 날짜순으로 배치했어요 (오래된 순)' : '🔥 조회수 높은 순으로 배치했어요'}
-                    </p>
-                    {/* 9) 정렬 기준 토글 */}
-                    <div style={{ display: 'flex', background: 'var(--rw-bg4)', border: '1px solid var(--rw-border2)', borderRadius: '7px', padding: '2px' }}>
-                      {([['date', '날짜순'], ['views', '조회수순']] as const).map(([mode, label]) => (
-                        <button key={mode} aria-pressed={sortMode === mode} onClick={() => setSortMode(mode)} style={{
-                          padding: '3px 8px', borderRadius: '5px', border: 'none',
-                          background: sortMode === mode ? 'var(--rw-active)' : 'transparent',
-                          color: sortMode === mode ? 'var(--rw-on-active)' : 'var(--rw-text3)',
-                          fontSize: '0.66rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
-                        }}>{label}</button>
-                      ))}
+            <div className="rw-upload-grid">
+              {uploadsByDate.map((v, i) => {
+                const ratio = v.views / maxV;
+                const t = tier(ratio);
+                const barPct = Math.max(4, Math.round(ratio * 100));
+                const d = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
+                const dKey = dateKeyOf(v);
+                const dColor = dKey === latestDateKey ? ORANGE : dateColorOf(v);
+                const isLatestDate = dKey === latestDateKey;
+                return (
+                  <div key={v.id} className="tl-card" style={{
+                    background: 'var(--rw-card)', border: `1px solid ${t.border}`, borderRadius: '10px', overflow: 'hidden',
+                    borderLeft: `3px solid ${t.border}`,
+                    // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
+                    animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
+                  }}>
+                    <button type="button" className="calendar-card-trigger" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openGallery(i)} />
+                    <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
+                      <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
+                      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 45%), linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 30%)' }} />
+                      {/* 1)+2)+3)+4)+9) 날짜 배지 - 하단 날짜 텍스트를 없앤 만큼 크게 키우고 완전 불투명 배경 + 그림자, 요일까지 함께 표기,
+                             같은 날짜는 같은 색, 가장 최근 날짜는 오렌지 + 펄스로 강조 */}
+                      <span
+                        className={`date-badge${isLatestDate ? ' badge-latest' : ''}`}
+                        title={`${d.getUTCFullYear()}. ${d.getUTCMonth() + 1}. ${d.getUTCDate()} (${WEEKDAY_KO[d.getUTCDay()]})`}
+                        style={{
+                          position: 'absolute', left: '6px', top: '6px',
+                          background: '#151515', border: `1.5px solid ${dColor}`, color: dColor,
+                          fontSize: '0.72rem', fontWeight: 600, padding: '2px 7px', borderRadius: '5px',
+                          boxShadow: '0 2px 6px rgba(0,0,0,0.5)', transition: 'transform 0.15s',
+                        } as React.CSSProperties}
+                      >{d.getUTCMonth() + 1}/{d.getUTCDate()} {WEEKDAY_KO[d.getUTCDay()]}</span>
+                      {/* 업로드 순번 배지 */}
+                      <span style={{
+                        position: 'absolute', left: '6px', bottom: '6px', background: 'rgba(0,0,0,0.6)',
+                        border: '1px solid rgba(255,255,255,0.35)', color: '#fff', fontSize: '0.58rem', fontWeight: 600,
+                        padding: '1px 5px', borderRadius: '4px',
+                      } as React.CSSProperties}>#{i + 1}</span>
+                      {ratio > 0.7 && (
+                        <span style={{ position: 'absolute', top: '6px', right: '6px', background: '#FFB800', color: '#1a1200', fontSize: '0.56rem', fontWeight: 900, padding: '1px 5px', borderRadius: '4px' }}>TOP</span>
+                      )}
+                      <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 600, color: '#fff', background: '#191919', padding: '2px 5px', borderRadius: '4px' }}>👁 {fmt(v.views)}</div>
+                    </div>
+                    <div style={{ padding: '9px 10px 10px' }}>
+                      {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
+                      {v.guestChannel && <GuestLabel channel={v.guestChannel} />}
+                      <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', lineHeight: 1.4, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
+                      {/* 8) 인기도 바 - 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */}
+                      <div style={{ marginTop: '8px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
+                        <div className="bar-fill" style={{ '--bar-w': `${barPct}%`, width: `${barPct}%`, height: '100%', background: t.dot, borderRadius: '2px' } as React.CSSProperties} />
+                      </div>
                     </div>
                   </div>
-                  <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-                    <div className="rw-upload-grid">
-                      {sorted.map((v, i) => {
-                        const ratio = v.views / maxV;
-                        const t = tier(ratio);
-                        const barPct = Math.max(4, Math.round(ratio * 100));
-                        const d = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
-                        const dKey = dateKeyOf(v);
-                        const dColor = dKey === latestDateKey ? ORANGE : dateColorOf(v);
-                        // 8) 날짜순 정렬일 땐 날짜가 더 중요한 정보이므로 좌상단(눈에 잘 띄는 자리)에,
-                        //    조회수순 정렬일 땐 순번이 더 중요하므로 순번을 좌상단에 두고 날짜는 좌하단으로
-                        const dateBadgeTop = sortMode === 'date';
-                        const isLatestDate = dKey === latestDateKey;
-                        return (
-                          <Fragment key={v.id}>
-                            <div className="tl-card" style={{
-                              background: 'var(--rw-card)', border: `1px solid ${t.border}`, borderRadius: '10px', overflow: 'hidden',
-                              borderLeft: sortMode === 'date' ? `3px solid ${t.border}` : `1px solid ${t.border}`,
-                              // 7) 카드가 순서대로 살짝 아래에서 올라오며 나타나는 등장 애니메이션
-                              animation: `rwFadeUp 0.4s ${Math.min(i, 12) * 0.035}s both`,
-                            }}>
-                              <button type="button" className="calendar-card-trigger" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} aria-haspopup="dialog" onClick={() => openGallery(i)} />
-                              <div style={{ position: 'relative', width: '100%', aspectRatio: '16/9', background: '#0a0a0a', overflow: 'hidden' }}>
-                                <img src={v.thumbnail} alt={v.title} className="thumb-img" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                                {/* 상/하단 그라디언트로 코너 배지들이 어떤 썸네일 위에서도 잘 보이게 */}
-                                <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 45%), linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 30%)' }} />
-                                {/* 1)+2)+3)+4)+9) 날짜 배지 - 하단 날짜 텍스트를 없앤 만큼 크게 키우고 완전 불투명 배경 + 그림자, 요일까지 함께 표기,
-                                       같은 날짜는 같은 색, 가장 최근 날짜는 오렌지 + 펄스로 강조 */}
-                                <span
-                                  className={`date-badge${isLatestDate ? ' badge-latest' : ''}`}
-                                  title={`${d.getUTCFullYear()}. ${d.getUTCMonth() + 1}. ${d.getUTCDate()} (${WEEKDAY_KO[d.getUTCDay()]})`}
-                                  style={{
-                                    position: 'absolute', left: '6px', [dateBadgeTop ? 'top' : 'bottom']: '6px',
-                                    background: '#151515', border: `1.5px solid ${dColor}`, color: dColor,
-                                    fontSize: '0.72rem', fontWeight: 600, padding: '2px 7px', borderRadius: '5px',
-                                    boxShadow: '0 2px 6px rgba(0,0,0,0.5)', transition: 'transform 0.15s',
-                                  } as React.CSSProperties}
-                                >{d.getUTCMonth() + 1}/{d.getUTCDate()} {WEEKDAY_KO[d.getUTCDay()]}</span>
-                                {/* 업로드 순번 배지 */}
-                                <span style={{
-                                  position: 'absolute', left: '6px', [dateBadgeTop ? 'bottom' : 'top']: '6px', background: 'rgba(0,0,0,0.6)',
-                                  border: '1px solid rgba(255,255,255,0.35)', color: '#fff', fontSize: '0.58rem', fontWeight: 600,
-                                  padding: '1px 5px', borderRadius: '4px',
-                                } as React.CSSProperties}>#{i + 1}</span>
-                                {ratio > 0.7 && (
-                                  <span style={{ position: 'absolute', top: '6px', right: '6px', background: '#FFB800', color: '#1a1200', fontSize: '0.56rem', fontWeight: 900, padding: '1px 5px', borderRadius: '4px' }}>TOP</span>
-                                )}
-                                <div title={`${v.views.toLocaleString('ko-KR')}회`} style={{ position: 'absolute', bottom: '5px', right: '6px', fontSize: '0.62rem', fontWeight: 600, color: '#fff', background: '#191919', padding: '2px 5px', borderRadius: '4px' }}>👁 {fmt(v.views)}</div>
-                              </div>
-                              <div style={{ padding: '9px 10px 10px' }}>
-                                {/* 5) 하단 날짜 텍스트 삭제로 생긴 공간만큼 제목을 더 크고 굵게, 줄간격도 살짝 좁혀 가독성 강화 */}
-                                {v.guestChannel && <GuestLabel channel={v.guestChannel} />}
-                                <p title={v.title} style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', lineHeight: 1.4, margin: 0, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' }}>{v.title}</p>
-                                {/* 8) 인기도 바 - 로드 시 0%에서 실제 값까지 차오르는 애니메이션 */}
-                                <div style={{ marginTop: '8px', height: '3px', borderRadius: '2px', background: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
-                                  <div className="bar-fill" style={{ '--bar-w': `${barPct}%`, width: `${barPct}%`, height: '100%', background: t.dot, borderRadius: '2px' } as React.CSSProperties} />
-                                </div>
-                              </div>
-                            </div>
-                          </Fragment>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* 10) 리스트 보기 - 그리드와 동일한 날짜 배지 스타일(색상 캡슐)을 적용해 뷰 전환 시 이질감 없게 */}
-            {viewMode === 'list' && (() => {
-              const listSorted = visibleVideos;
-              const DATE_PALETTE = ['#EB701A', '#00C9FF', '#FF6B9D', '#7ED957', '#B18CFF', '#FFD93D'];
-              const dateKeyOf = (v: typeof listSorted[number]) => {
-                const dd = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
-                return `${dd.getUTCMonth() + 1}/${dd.getUTCDate()}`;
-              };
-              const uniqueDateKeys: string[] = [];
-              for (const v of listSorted) {
-                const k = dateKeyOf(v);
-                if (!uniqueDateKeys.includes(k)) uniqueDateKeys.push(k);
-              }
-              const latestDateKey = uniqueDateKeys[uniqueDateKeys.length - 1];
-              const dateColorOf = (v: typeof listSorted[number]) => {
-                const k = dateKeyOf(v);
-                return k === latestDateKey ? ORANGE : DATE_PALETTE[uniqueDateKeys.indexOf(k) % DATE_PALETTE.length];
-              };
-              return (
-                <div style={{ padding: '4px 28px 8px', display: 'flex', flexDirection: 'column' as const, gap: '2px' }}>
-                  {listSorted.map((v, i) => {
-                    const maxV = Math.max(...activeData.topVideos.map(x => x.views), 1);
-                    const t = tier(v.views / maxV);
-                    const dColor = dateColorOf(v);
-                    const d = new Date(Date.parse(v.publishedAt) + 9 * 3600000);
-                    return (
-                      <button type="button" key={v.id} onClick={() => openGallery(i)} aria-haspopup="dialog" aria-label={`${v.guestChannel ? '게스트 출연 · ' + v.guestChannel + ' · ' : ''}${v.title} 영상 정보`} style={{
-                        border: 0, font: 'inherit', textAlign: 'left',
-                        display: 'flex', alignItems: 'center', gap: '12px', padding: '9px 10px', borderRadius: '8px',
-                        cursor: 'pointer', borderLeft: `3px solid ${t.dot}`, background: 'var(--rw-card)',
-                      }}>
-                        <span style={{
-                          flexShrink: 0, fontSize: '0.66rem', fontWeight: 600, color: dColor,
-                          background: '#151515', border: `1px solid ${dColor}`, borderRadius: '100px',
-                          padding: '2px 8px', textAlign: 'center' as const,
-                        }}>{d.getUTCMonth() + 1}/{d.getUTCDate()}</span>
-                        <span style={{ margin: 0, flex: 1, minWidth: 0, fontSize: '0.8rem', fontWeight: 600, color: 'var(--rw-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }}>
-                          {v.guestChannel && <GuestLabel channel={v.guestChannel} />}{v.title}
-                        </span>
-                        <span title={`${v.views.toLocaleString('ko-KR')}회`} style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--rw-text2)', flexShrink: 0 }}>👁 {fmt(v.views)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-            })()}
+                );
+              })}
+            </div>
           </div>
         )}
 
         {selectedIndex !== null && activeMonth !== null && (
           <UploadGallery
-            videos={visibleVideos} categories={categories} start={pageStart} month={activeMonth}
+            videos={uploadsByDate} categories={categories} start={pageStart} month={activeMonth}
             previousMonth={previousMonth} nextMonth={nextMonth}
             onStep={stepPage} onClose={() => setSelectedIndex(null)}
           />
@@ -1113,12 +973,20 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           flex-wrap: wrap; gap: 14px; margin-bottom: 18px;
         }
         .rw-month-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-        .rw-month-header, .rw-month-caption, .rw-month-controls {
+        .rw-month-header, .rw-month-controls {
           display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
         }
-        .rw-month-header { justify-content: space-between; padding: 0 var(--inset) 10px; }
-        .rw-month-controls { gap: 6px; }
-        .rw-upload-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+        .rw-month-header { max-width: 1280px; margin: 0 auto 12px; justify-content: space-between; }
+        .rw-month-controls { gap: 6px; margin-left: auto; }
+        .rw-view-label { color: var(--rw-text2); font-size: 13px; font-weight: 650; margin-right: 8px; }
+        .rw-popup-hint {
+          display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 14px;
+          color: var(--rw-text); font-size: 16px; font-weight: 650; line-height: 1.4;
+          background: rgba(235,112,26,.11); border: 1px solid rgba(235,112,26,.42);
+          border-radius: 10px; letter-spacing: -.025em; word-break: keep-all;
+        }
+        .rw-popup-hint strong, .rw-popup-hint svg { color: var(--rw-accent); font-weight: 850; flex-shrink: 0; }
+        .rw-upload-grid { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
         @media (max-width: 1090px) {
           .rw-year-arrows, .rw-years > span { display: none; }
           .rw-topbar > :first-child { margin-right: 0; }
@@ -1137,7 +1005,10 @@ export default function RewindClient({ year, validYears, stats, monthlyData, top
           .rw-month-tabs { display: grid; width: 100%; grid-template-columns: repeat(6, 1fr); gap: 5px; }
           .rw-month-tabs button { min-width: 0 !important; padding-inline: 2px !important; }
           .rw-calendar-heading { gap: 10px; margin-bottom: 12px; }
-          .rw-month-controls { gap: 4px; }
+          .rw-month-controls { gap: 4px; width: 100%; }
+          .rw-view-label { margin-right: auto; font-size: 12px; }
+          .rw-popup-hint { font-size: 14px; padding: 7px 9px; gap: 6px; width: 100%; justify-content: center; }
+          .rw-popup-hint svg { width: 19px; height: 19px; }
           .rw-month-controls > button { padding-inline: 8px !important; }
           .rw-upload-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
         }
