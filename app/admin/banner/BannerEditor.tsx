@@ -145,7 +145,7 @@ export default function BannerEditor() {
                     <p>기본 이미지를 선택하면 여기에 표시돼요.</p>}
                 </div>
                 {preview && <p>{preview.width} × {preview.height} px{mobileView && !draft.mobile && ' · 기본 이미지 사용'}</p>}
-                <p>권장 크기는 PC 1,920 × 320px, 모바일 900 × 360px입니다. 원본 비율을 유지하며 자동으로 최적화해요.</p>
+                <p>권장 크기는 PC 2,172 × 724px(3:1), 모바일 900 × 360px입니다. 두 배너의 가로세로 비율을 맞추면 전환할 때 여백이 생기지 않아요.</p>
               </section>
               <section className={styles.card}>
                 <h2>배너 설정</h2>
