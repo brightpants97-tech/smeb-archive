@@ -61,8 +61,8 @@ export default function HomeBanner({ banner }: { banner: HomeSlide[] }) {
           <div className={styles.controls} role="group" aria-label="배너 선택">
             {banner.map((slide, i) => (
               <button key={slide.slot} type="button" aria-pressed={index === i}
-                aria-label={slide.slot + '번 배너 보기'} title={slide.alt}
-                onClick={() => setSelection({ index: i })}>{slide.slot}</button>
+                aria-label={(i + 1) + '번 배너 보기'} title={slide.alt}
+                onClick={() => setSelection({ index: i })}>{i + 1}</button>
             ))}
             <button type="button" onClick={() => setPaused(value => !value)}
               aria-label={paused ? '배너 자동 재생' : '배너 일시정지'}>

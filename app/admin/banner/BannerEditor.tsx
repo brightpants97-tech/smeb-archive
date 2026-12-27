@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { bannerOrder } from '@/app/lib/banner-order';
 import type { BannerDraft, BannerImage } from '@/app/lib/home-banner';
 import ui from '../rewind/editor.module.css';
 import styles from './banner.module.css';
@@ -93,7 +94,7 @@ export default function BannerEditor() {
     try {
       const res = await fetch('/api/site/banner', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, slot: target, password, banner: action === 'save' ? draft : undefined }),
+        body: JSON.stringify({ action, slot: bannerOrder[target - 1], password, banner: action === 'save' ? draft : undefined }),
       });
       const data = await res.json();
       if (!res.ok) {

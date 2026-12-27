@@ -1,3 +1,4 @@
+import { bannerOrder } from './banner-order';
 import { database } from './site-admin';
 
 export const bannerKey = (slot: number) => slot === 2 ? 'site:home-banner:2' : 'site:home-banner';
@@ -26,7 +27,7 @@ export const champions: BannerMeta = {
 
 export async function getHomeBanner(): Promise<HomeSlide[]> {
   // Fetch metadata only. A deleted slot has a marker, distinct from an unconfigured slot.
-  const slides = await Promise.all([1, 2].map(async (slot): Promise<HomeSlide | null> => {
+  const slides = await Promise.all(bannerOrder.map(async (slot): Promise<HomeSlide | null> => {
     try {
       const stored = await database(1800).hget<BannerMeta>(bannerKey(slot), 'meta');
       const meta = stored ?? (slot === 2 ? champions : null);
