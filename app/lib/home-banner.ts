@@ -18,10 +18,10 @@ export type BannerMeta = Omit<BannerDraft, 'desktop' | 'mobile'> & {
 };
 
 export type HomeSlide = BannerMeta & { slot: number; src: string };
-export const championsSrc = '/sll-champions-v1.webp';
+export const championsSrc = '/sll-champions-v1.webp?v=2';
 export const champions: BannerMeta = {
   desktop: { width: 2172, height: 724 }, mobile: null, visible: true,
-  alt: 'SLL 두 라인 최초 우승 축하합니다', href: '', version: 'sll-champions-v1', bundled: true,
+  alt: 'SLL 두 라인 최초 우승 축하합니다', href: '', version: 'sll-champions-v2', bundled: true,
 };
 
 export async function getHomeBanner(): Promise<HomeSlide[]> {

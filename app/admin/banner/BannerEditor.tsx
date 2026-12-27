@@ -7,7 +7,7 @@ import styles from './banner.module.css';
 
 const empty: BannerDraft = { desktop: null, mobile: null, href: '', alt: '', visible: true };
 
-async function prepare(file: File, maxWidth: number): Promise<BannerImage> {
+async function prepare(file: File): Promise<BannerImage> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
     throw new Error('12MB 이하의 JPG, PNG, WebP 이미지를 선택해 주세요.');
   }
@@ -17,15 +17,28 @@ async function prepare(file: File, maxWidth: number): Promise<BannerImage> {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('이미지를 처리할 수 없어요.');
-    for (const scale of [1, 0.8, 0.6, 0.4]) {
-      const width = canvas.width = Math.max(1, Math.round(Math.min(maxWidth, bitmap.width) * scale));
-      const height = canvas.height = Math.max(1, Math.round(width * bitmap.height / bitmap.width));
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(bitmap, 0, 0, width, height);
-      const src = canvas.toDataURL('image/webp', 0.93);
-      if (src.startsWith('data:image/') && src.length <= 1400000) return { src, width, height };
+    const width = canvas.width = 2172;
+    const height = canvas.height = 724;
+    ctx.imageSmoothingQuality = 'high';
+    const fit = Math.min(width / bitmap.width, height / bitmap.height);
+    const w = Math.round(bitmap.width * fit);
+    const h = Math.round(bitmap.height * fit);
+    // Keep the complete artwork. Extend the background only when the ratio differs.
+    if (w < width || h < height) {
+      ctx.save();
+      ctx.filter = 'blur(32px)';
+      const fill = Math.max((width + 192) / bitmap.width, (height + 192) / bitmap.height);
+      const bw = bitmap.width * fill, bh = bitmap.height * fill;
+      ctx.drawImage(bitmap, (width - bw) / 2, (height - bh) / 2, bw, bh);
+      ctx.restore();
     }
-    throw new Error('이미지 크기를 줄여서 다시 시도해 주세요.');
+    ctx.drawImage(bitmap, Math.round((width - w) / 2), Math.round((height - h) / 2), w, h);
+    for (const quality of [0.96, 0.92, 0.86, 0.8, 0.72, 0.6]) {
+      const src = canvas.toDataURL('image/webp', quality);
+      if (src.startsWith('data:image/') && src.length <= 1400000) return { src, width, height };
+      if (!src.startsWith('data:image/webp')) break;
+    }
+    throw new Error('이미지 용량을 줄여서 다시 시도해 주세요.');
   } finally {
     bitmap.close();
   }
@@ -60,7 +73,7 @@ export default function BannerEditor() {
     setBusy(true);
     setMessage('이미지를 준비하고 있어요…');
     try {
-      const image = await prepare(file, mobile ? 1500 : 2800);
+      const image = await prepare(file);
       edit(mobile ? { mobile: image } : { desktop: image });
       setMobileView(mobile);
     } catch (error) {
@@ -145,7 +158,7 @@ export default function BannerEditor() {
                     <p>기본 이미지를 선택하면 여기에 표시돼요.</p>}
                 </div>
                 {preview && <p>{preview.width} × {preview.height} px{mobileView && !draft.mobile && ' · 기본 이미지 사용'}</p>}
-                <p>권장 크기는 PC 2,172 × 724px(3:1), 모바일 900 × 360px입니다. 두 배너의 가로세로 비율을 맞추면 전환할 때 여백이 생기지 않아요.</p>
+                <p>PC와 모바일 모두 2,172 × 724px(3:1)로 고정돼요. 비율이 다른 사진은 전체가 보이도록 맞추고 남는 공간은 흐린 배경으로 채워요.</p>
               </section>
               <section className={styles.card}>
                 <h2>배너 설정</h2>

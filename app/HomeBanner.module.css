@@ -6,10 +6,14 @@
 .stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  grid-template-rows: minmax(0, 1fr);
 }
 .slide {
   grid-area: 1 / 1;
+  min-height: 0;
+  min-width: 0;
   transition: opacity 360ms ease, visibility 0s;
 }
 .slide[aria-hidden="true"] {
@@ -18,10 +22,13 @@
   opacity: 0;
   transition-delay: 0s, 360ms;
 }
-.slide a, .slide picture, .slide img { display: block; }
-.slide img {
+.slide a, .slide picture, .slide img {
+  display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+}
+.slide img {
+  object-fit: contain;
   border-radius: clamp(10px, 1.4vw, 20px);
 }
 .controls {

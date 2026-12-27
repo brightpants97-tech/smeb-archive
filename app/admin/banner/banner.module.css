@@ -12,7 +12,7 @@
 .tabs, .toggle { display: flex; gap: 8px; align-items: center; }
 .toggle { cursor: pointer; font-weight: 700; }
 .stage { width: 100%; margin-inline: auto; background: #f5efe2; border-radius: 12px; overflow: hidden; }
-.stage img { display: block; width: 100%; height: auto; }
+.stage img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: contain; }
 .stage p { text-align: center; padding: 42px 16px; text-wrap: balance; }
 .field { display: grid; gap: 7px; min-width: 0; font-weight: 700; }
 .field input { width: 100%; }

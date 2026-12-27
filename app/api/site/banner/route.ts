@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     if (!row?.meta?.visible || row.meta.version !== version || !row[size]) {
       return new Response(null, { status: 404, headers });
     }
-    if (row[size] === championsSrc) return new Response(null, { status: 404, headers });
+    if (size === 'desktop' && row.meta.bundled) return new Response(null, { status: 404, headers });
     const [prefix, data] = row[size].split(',');
     return new Response(new Uint8Array(Buffer.from(data, 'base64')), {
       headers: {
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
         ? { meta: champions, desktop: championsSrc, mobile: '' } : stored;
       const banner = row?.meta?.desktop ? {
         alt: row.meta.alt, href: row.meta.href, visible: row.meta.visible,
-        desktop: { ...row.meta.desktop, src: row.desktop },
+        desktop: { ...row.meta.desktop, src: row.meta.bundled ? championsSrc : row.desktop },
         mobile: row.meta.mobile ? { ...row.meta.mobile, src: row.mobile } : null,
       } : null;
       return Response.json({ banner }, { headers });
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     }
     if (body.action !== 'save') return failure('요청을 확인해 주세요.', 400);
     const { desktop, mobile, alt, href, visible } = body.banner ?? {};
-    const bundled = slot === 2 && desktop?.src === championsSrc &&
+    const bundled = slot === 2 && (desktop?.src === championsSrc || desktop?.src === '/sll-champions-v1.webp') &&
       desktop.width === champions.desktop.width && desktop.height === champions.desktop.height;
     if ((!bundled && !validImage(desktop)) || (mobile !== null && !validImage(mobile)) || typeof visible !== 'boolean') {
       return failure('배너 이미지를 다시 선택해 주세요.', 400);
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       mobile: mobile ? { width: mobile.width, height: mobile.height } : null,
     };
     // One atomic write keeps the link, visibility and both image sizes in sync.
-    await db.hset<BannerMeta | string>(key, { meta, desktop: desktop.src, mobile: mobile?.src ?? '' });
+    await db.hset<BannerMeta | string>(key, { meta, desktop: bundled ? championsSrc : desktop.src, mobile: mobile?.src ?? '' });
     return Response.json({ ok: true }, { headers });
   } catch {
     return failure('저장소 연결에 실패했어요. 잠시 후 다시 시도해 주세요.', 503);
